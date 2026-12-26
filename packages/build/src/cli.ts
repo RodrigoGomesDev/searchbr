@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { SearchIndex } from '@searchbr/core';
 import { crawledPages, type InputStats } from './crawl-input.ts';
+import { writeCrawlSummary } from './crawl-summary.ts';
 import { FileSource } from './files.ts';
 import { IndexBuilder } from './indexer.ts';
 
@@ -35,20 +36,25 @@ if (command === 'build') {
     ? readFileSync(values.blocked, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean)
     : [];
   const builder = new IndexBuilder();
-  const pages = crawledPages(join(resolve(values.data), 'frontier.sqlite'), { blocked, ...(values.limit ? { limit: Number(values.limit) } : {}) });
+  const indexed = new Set<string>();
+  const frontierPath = join(resolve(values.data), 'frontier.sqlite');
+  const pages = crawledPages(frontierPath, { blocked, ...(values.limit ? { limit: Number(values.limit) } : {}) });
   let step = pages.next();
   while (!step.done) {
     const doc = builder.add(step.value.url, step.value.text);
+    if (doc >= 0) indexed.add(step.value.url);
     if (doc >= 0 && builder.size % 2000 === 0) console.log(`${builder.size} pages read (${((Date.now() - started) / 1000).toFixed(0)} s)`);
     step = pages.next();
   }
   const input: InputStats = step.value;
   const stats = builder.write(resolve(values.out));
+  const crawl = writeCrawlSummary(frontierPath, resolve(values.out), indexed);
   console.log(
     `input: ${input.stored} stored, ${input.duplicates} duplicates, ${input.outOfAllowlist} out of the allowlist, ${input.empty} empty`,
   );
   console.log(`index: ${stats.docs} pages from ${stats.sites} sites, ${stats.terms} words, ${stats.postings} postings (${stats.skippedForPII} left out: personal data in the address)`);
   for (const [file, bytes] of Object.entries(stats.bytes)) console.log(`  ${file.padEnd(10)} ${mb(bytes)}`);
+  console.log(`crawl.json: ${crawl.recent.length} recent pages, ${crawl.pagesFetched} fetched from ${crawl.sitesFetched} sites`);
   console.log(`  per page   ${kb(stats.bytesPerDoc)}   (built in ${((Date.now() - started) / 1000).toFixed(0)} s)`);
 } else if (command === 'query') {
   const query = positionals.slice(1).join(' ');

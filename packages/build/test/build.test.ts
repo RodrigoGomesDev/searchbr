@@ -130,6 +130,11 @@ describe('build then query (end to end, by byte ranges)', () => {
     expect(top.why.find((t) => t.term === 'unicamp')!.idf).toBeCloseTo(idf(4, 2), 10);
     expect(top.snippet).toContain('vestibular');
 
+    // At most maxPerSite results per host.
+    const one = await index.search('vestibular', 10, 1);
+    const hosts = one.results.map((r) => new URL(r.url).hostname);
+    expect(new Set(hosts).size).toBe(hosts.length);
+
     // Words not in the index are reported, not fatal.
     const none = await index.search('zzzz');
     expect(none.missing).toEqual(['zzzz']);
