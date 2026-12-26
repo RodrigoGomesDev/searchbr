@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Busca na web pública brasileira, feita do zero. Seu navegador responde sozinho, sem servidor de busca." />
+    <title>searchbr</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23123029'/%3E%3Ccircle cx='14' cy='14' r='7' fill='none' stroke='%2363e6be' stroke-width='3'/%3E%3Cpath d='M19 19l6 6' stroke='%2363e6be' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <aside class="side" id="side">
+      <div class="brand"><span class="word">search<b>br</b></span></div>
+      <div class="path-head">
+        <b>Seu caminho hoje</b>
+        <span>fica só neste aparelho e some à meia-noite</span>
+      </div>
+      <div class="trail" id="trail"></div>
+      <button class="glass cap new" id="new" type="button"><span>+</span>Nova busca<span class="kbd">⌘K</span></button>
+      <div class="robot glass dark" id="robot"></div>
+    </aside>
+    <main class="card" id="card"></main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

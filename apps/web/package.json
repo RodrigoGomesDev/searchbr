@@ -1,0 +1,19 @@
+{
+  "name": "@searchbr/web",
+  "version": "0.1.0",
+  "description": "The search page: the query engine runs in the browser and reads the index by byte ranges.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@searchbr/core": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}
