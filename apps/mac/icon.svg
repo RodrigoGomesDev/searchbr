@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- macOS icon grid: 824 px body centered on a 1024 canvas, continuous-corner-like radius. -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#123029"/>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="4"/>
+  <circle cx="470" cy="470" r="190" fill="none" stroke="#63e6be" stroke-width="64"/>
+  <path d="M610 610 L760 760" stroke="#63e6be" stroke-width="72" stroke-linecap="round"/>
+  <path d="M370 420 h200 M370 500 h140" stroke="#f3f4f5" stroke-opacity="0.85" stroke-width="34" stroke-linecap="round"/>
+</svg>
