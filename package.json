@@ -1,0 +1,33 @@
+{
+  "name": "searchbr",
+  "version": "0.1.0",
+  "description": "A search engine for the Brazilian public web, built from scratch, that answers from static files in your browser.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Rodrigo Gomes",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RodrigoGomesDev/searchbr.git"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@10.18.1",
+  "scripts": {
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc -p . && tsc -p packages/core",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "fast-check": "^5.0.1",
+    "globals": "^17.15.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^4.1.12"
+  }
+}

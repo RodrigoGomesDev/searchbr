@@ -1,0 +1,11 @@
+{
+  "name": "@searchbr/core",
+  "version": "0.1.0",
+  "description": "Tokenizer, robots.txt rules and (later) the index codecs and query engine. No I/O.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}
