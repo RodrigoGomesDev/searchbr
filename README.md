@@ -4,7 +4,11 @@ A search engine for the Brazilian public web, written from scratch. The crawler,
 all ours, and there is no search server: your browser downloads only the few kilobytes of the index that a query
 needs and works out the answer itself. Every result says why it is there.
 
-Status: just started. Nothing is online yet.
+Status: first version online, with about 47,000 pages from 4,000 public sites. Ranking is words only for now.
+
+- On the web (also works on a phone): https://rodrigogomesdev.github.io/searchbr/
+- On a Mac: `sh apps/mac/build.sh` builds `searchbr.app` with the index inside and installs it in `~/Applications`.
+  The app works with no internet connection.
 
 ## What is in here so far
 
@@ -27,6 +31,16 @@ Status: just started. Nothing is online yet.
   pnpm index:build                          # reads ~/.cache/searchbr, writes dist/idx
   pnpm query "vestibular unicamp" --explain # same engine the browser will use, reading by byte ranges
   ```
+- `apps/web`: the search page. It opens the index by byte ranges (`HTTP Range`), runs the query in the page, and
+  shows for every result why it is there and which bytes were read. "Seu caminho hoje" keeps the day's searches
+  and the pages opened from them, only in this browser, and clears itself at midnight.
+
+  ```sh
+  pnpm web:dev     # serves dist/idx through a link in apps/web/public
+  ```
+- `apps/mac`: a small native window (AppKit + WebKit) around the same page. The index ships inside the app and is
+  served through a private `searchbr://` address that answers byte-range requests, so nothing changes in the
+  engine. `searchbr --selftest "query" out.png` runs one search inside the app and saves a picture of it.
 - `design/layout.html`: the picked layout (static prototype). Colors and wordmark are not final.
 
 ## Rules the project keeps

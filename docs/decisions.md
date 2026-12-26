@@ -76,3 +76,17 @@ transparency portals. Their pages are about people: the parties of a lawsuit, pu
 The information is public, but indexing it would turn this into a people search, which the project rules out. Those
 hosts are now refused by the allowlist, so the crawler stops queueing them and the build drops pages already fetched.
 NGOs that only have "transparencia" in their name (Transparency International Brazil) stay.
+
+## 9. Publishing: the page on GitHub Pages, the index as a release (2026-12-26)
+
+The index is built on this machine from the crawl, which stays here. Each build is uploaded as a GitHub release
+named `index-YYYY-MM-DD`, and the Pages workflow builds the page and puts the newest release's files next to it.
+Git keeps only code. GitHub Pages answers byte-range requests, which is all the engine needs from a host. The
+engine runs on the page's main thread for now: a query takes under 300 ms, so a worker can wait.
+
+## 10. The Mac app carries its own index (2026-12-26)
+
+The Mac app is the same page inside a WebKit window. Instead of a local web server, the app answers a private
+`searchbr://` address itself, byte ranges included, from files inside the app bundle. So the app needs no network
+and no open port, and links to results open in the default browser, never inside the app. The app is signed
+ad hoc for this machine only; it is not notarized or distributed.
