@@ -24,6 +24,14 @@ export const INSTITUTIONS = [
 
 const BLOCKED_SUFFIXES = ['com.br', 'net.br', 'emp.br', 'ind.br', 'srv.br', 'nom.br'];
 
+/**
+ * Systems whose pages are about people, not topics: court case lookups (PJe, e-SAJ, eproc, Projudi and other
+ * "consulta" hosts list the parties of a lawsuit by name) and public payroll/transparency portals (servants by name
+ * and salary). The information is public, but a search engine that indexes it becomes a people search.
+ * Matched against any label of the host, before the public suffix.
+ */
+const PEOPLE_SYSTEMS = /^(pje\d*|pje-.*|esaj|consultasaj|eproc\d*|projudi|consulta.*|sei|sip|transparencia.*|portaldatransparencia|servidores?)$/;
+
 function endsOnDot(host: string, suffix: string): boolean {
   return host === suffix || host.endsWith(`.${suffix}`);
 }
@@ -44,7 +52,13 @@ export function makeAllowlist(options: AllowlistOptions = {}): (host: string) =>
     if (BLOCKED_SUFFIXES.some((s) => endsOnDot(host, s))) return false;
     if (blocked.some((s) => endsOnDot(host, s))) return false;
     if ((PUBLIC_SUFFIXES as readonly string[]).includes(host)) return false; // the bare suffix is not a site
-    return allowed.some((s) => endsOnDot(host, s));
+    const suffix = allowed.find((s) => endsOnDot(host, s));
+    if (!suffix) return false;
+    // Non-profits named "transparencia" (a watchdog NGO) are fine; the rule is about systems run by public bodies.
+    const labels = host.slice(0, Math.max(0, host.length - suffix.length - 1)).split('.').filter(Boolean);
+    const isOrg = host.endsWith('.org.br') || host.endsWith('.ong.br');
+    if (labels.some((l) => PEOPLE_SYSTEMS.test(l) && !(isOrg && l.startsWith('transparencia')))) return false;
+    return true;
   };
 }
 

@@ -23,6 +23,15 @@ describe('allowlist', () => {
     }
   });
 
+  it('keeps out systems whose pages are about people (court cases, payroll portals)', () => {
+    for (const host of ['pje.trt9.jus.br', 'pje-consulta.tjce.jus.br', 'esaj.tjsp.jus.br', 'consultasaj.tjam.jus.br', 'eproc1.trf4.jus.br', 'projudi.tjpr.jus.br', 'consulta.cnmp.mp.br', 'sei.ufpr.br', 'transparencia.mpf.mp.br', 'www.transparencia.ba.gov.br']) {
+      expect(allowed(host), host).toBe(false);
+    }
+    for (const host of ['www.tjsp.jus.br', 'www.transparencia.org.br', 'transparenciainternacional.org.br', 'www.consumidor.gov.br', 'portal.stf.jus.br']) {
+      expect(allowed(host), host).toBe(true);
+    }
+  });
+
   it('honors removal requests by suffix', () => {
     expect(allowed('removed.gov.br')).toBe(false);
     expect(allowed('www.removed.gov.br')).toBe(false);

@@ -68,3 +68,11 @@ block skipping are where the room comes from.
 
 The personal-data check runs on every stored title and sentence before they are written, and a page whose address
 itself looks like personal data is left out (5 of 28,235).
+
+## 8. No court-case lookups, no payroll portals (2026-12-26)
+
+The first crawl reached court case systems (PJe, e-SAJ, eproc, Projudi, "consulta" hosts) and government
+transparency portals. Their pages are about people: the parties of a lawsuit, public servants by name and salary.
+The information is public, but indexing it would turn this into a people search, which the project rules out. Those
+hosts are now refused by the allowlist, so the crawler stops queueing them and the build drops pages already fetched.
+NGOs that only have "transparencia" in their name (Transparency International Brazil) stay.
