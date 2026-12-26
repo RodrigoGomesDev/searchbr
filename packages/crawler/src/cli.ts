@@ -86,10 +86,10 @@ if (command === 'stats') {
     const minutes = (Date.now() - started) / 60000;
     const perHour = minutes > 0 ? Math.round((counts.page / minutes) * 60) : 0;
     console.log(
-      `${new Date().toISOString().slice(11, 19)} pages ${counts.page} (${perHour}/h, avg ${counts.page ? fmtBytes(counts.bytes / counts.page) : '-'}) · robots ${counts.robots} · denied ${counts.denied} · skipped ${counts.skipped} · redirects ${counts.redirect} · errors ${counts.error} · backoffs ${counts.backoff}`,
+      `${new Date().toISOString().slice(11, 19)} pages ${counts.page} (${perHour}/h, avg ${counts.page ? fmtBytes(counts.bytes / counts.page) : '-'}) · robots ${counts.robots} · denied ${counts.denied} · skipped ${counts.skipped} · redirects ${counts.redirect} · errors ${counts.error} · backoffs ${counts.backoff} · memory ${Math.round(process.memoryUsage().heapUsed / 1024 / 1024)} MB`,
     );
   };
-  const timer = setInterval(report, 30_000);
+  const timer = setInterval(report, Number(process.env.SEARCHBR_REPORT_MS ?? 30_000));
   const result = await crawler.run();
   clearInterval(timer);
   report();

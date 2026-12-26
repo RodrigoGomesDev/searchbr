@@ -114,14 +114,19 @@ export class Crawler {
           }
         }
       }
+      if (stopping) {
+        // Let requests in flight finish, then stop. (Racing them against an already-aborted sleep spun the loop
+        // and filled the heap: the first real crawl died that way on Ctrl-C.)
+        await Promise.allSettled([...inflight.values()]);
+        break;
+      }
       if (inflight.size === 0) {
-        if (stopping) break;
         const wait = this.msUntilNextHost();
         if (wait === null) break; // nothing queued anywhere: the crawl is complete
         await sleep(Math.min(Math.max(wait, 10), 1000), this.o.signal);
         continue;
       }
-      await Promise.race([...inflight.values(), sleep(stopping ? 1000 : 200, this.o.signal)]);
+      await Promise.race([...inflight.values(), sleep(200, this.o.signal)]);
     }
     const reason = this.stopReason ?? 'done';
     this.emit({ type: 'stop', reason });

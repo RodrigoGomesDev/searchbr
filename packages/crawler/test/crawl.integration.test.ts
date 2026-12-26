@@ -234,6 +234,34 @@ describe('crawl against a fake web', () => {
     expect((frontier.db.prepare('SELECT status FROM frontier').get() as { status: string }).status).toBe('skipped');
   });
 
+  it('stops on the signal without spinning, letting requests in flight finish', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'searchbr-signal-'));
+    const { WarcWriter } = await import('../src/warc.ts');
+    const controller = new AbortController();
+    let finished = 0;
+    const slowFetch = async (url: string) => {
+      if (url.endsWith('/robots.txt')) return text('', 404);
+      controller.abort(); // Ctrl-C arrives while this request is in flight
+      await new Promise((r) => setTimeout(r, 300));
+      finished++;
+      return html('<p>done</p>');
+    };
+    const crawler = new Crawler({
+      frontier: new Frontier(join(dir, 'f.sqlite')),
+      warc: new WarcWriter(join(dir, 'warc')),
+      isHostAllowed: makeAllowlist(),
+      budget: 10,
+      perHostDelayMs: 1,
+      fetch: slowFetch,
+      signal: controller.signal,
+    });
+    crawler.seed(['https://a.gov.br/', 'https://b.gov.br/']);
+    const before = process.memoryUsage().heapUsed;
+    expect(await crawler.run()).toMatchObject({ reason: 'signal' });
+    expect(finished).toBeGreaterThan(0);
+    expect(process.memoryUsage().heapUsed - before).toBeLessThan(50 * 1024 * 1024);
+  });
+
   it('stops when free disk is low', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'searchbr-disk-'));
     const { WarcWriter } = await import('../src/warc.ts');
