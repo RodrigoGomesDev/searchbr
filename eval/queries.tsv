@@ -1,0 +1,49 @@
+# Provisional judged queries (written 2026-12-26, before any ranking change, without looking at the results).
+# Columns: query, kind (nav = looking for one organization's site; info = looking for a subject), relevant.
+# relevant: comma-separated sites; "x.gov.br" matches that host and its subdomains, "host/path" also needs the path.
+# Only sites that are in the 2026-12-26 crawl are used. Milestone 4 replaces this with Rodrigo's own judged set.
+inmet	nav	inmet.gov.br
+tcu	nav	tcu.gov.br
+tribunal de contas da união	nav	tcu.gov.br
+abnt	nav	abnt.org.br
+abrasco	nav	abrasco.org.br
+abraji	nav	abraji.org.br
+fapesp	nav	fapesp.br
+unicamp	nav	unicamp.br
+ufmg	nav	ufmg.br
+universidade federal de minas gerais	nav	ufmg.br
+banco central do brasil	nav	bcb.gov.br
+ipea	nav	ipea.gov.br
+conselho nacional de justiça	nav	cnj.jus.br
+tjsp	nav	tjsp.jus.br
+ufpe	nav	ufpe.br
+cemaden	nav	cemaden.gov.br
+cptec	nav	cptec.inpe.br
+câmara dos deputados	nav	camara.leg.br
+wwf brasil	nav	wwf.org.br
+abong	nav	abong.org.br
+abimaq	nav	abimaq.org.br
+instituto alana	nav	alana.org.br
+fiocruz	nav	fiocruz.br
+senado federal	nav	senado.leg.br
+ministério da saúde	nav	www.gov.br/saude,saude.gov.br
+inpe	nav	inpe.br
+abeeólica	nav	abeeolica.org.br
+actionaid	nav	actionaid.org.br
+universidade federal de goiás	nav	ufg.br
+receita federal	nav	receita.fazenda.gov.br,www.gov.br/receitafederal
+previsão do tempo	info	inmet.gov.br,cptec.inpe.br,ipmet.unesp.br
+alerta de desastres naturais	info	cemaden.gov.br
+normas técnicas brasileiras	info	abnt.org.br
+jornalismo investigativo	info	abraji.org.br
+taxa selic	info	bcb.gov.br
+energia eólica no brasil	info	abeeolica.org.br
+desmatamento na amazônia	info	inpe.br,ipam.org.br,imazon.org.br,socioambiental.org,wwf.org.br
+saúde coletiva	info	abrasco.org.br,fiocruz.br
+defensoria pública atendimento	info	def.br
+calendário de vacinação	info	www.gov.br/saude,saude.gov.br,fiocruz.br
+pesquisa econômica aplicada	info	ipea.gov.br
+vestibular unicamp	info	unicamp.br
+bolsas de pesquisa fapesp	info	fapesp.br
+publicidade infantil	info	alana.org.br
+máquinas e equipamentos	info	abimaq.org.br
