@@ -45,3 +45,26 @@ end on their own because a URL is queued only once; chains stop after 5 hops.
 
 `nom.br` is the category for individual people's domains. The project does not do people search and does not want
 pages about individuals in the index, so it was moved from the allowlist to the blocked list.
+
+## 7. Index format v1: simple first, measured (2026-12-26)
+
+Five files read by byte ranges (`lex`, `terms`, `post`, `docs`, `snip`) plus `manifest.json`; the layout is
+documented at the top of `packages/core/src/format.ts`. Postings are plain varints for now, and each posting also
+stores its length-normalized BM25F weight, so the browser never has to fetch the length of every matching page.
+
+First build, from the first 28,230 pages of the 2026-12-26 crawl (3,088 sites):
+
+| file | size | per page |
+| --- | --- | --- |
+| post.bin | 48.2 MB | 1.75 KB |
+| snip.bin | 15.4 MB | 0.56 KB |
+| terms.bin + lex.bin | 2.6 MB | 0.09 KB |
+| docs.bin | 0.5 MB | 20 B |
+| total | | 2.4 KB |
+
+237k distinct words, 8.2M postings, built in 191 s with 0.9 GB of memory. Four test queries read 16 to 80 KB each.
+At 300k pages this would be about 720 MB: under the 1 GB Pages limit, but too close. Milestone 2's bit-packing and
+block skipping are where the room comes from.
+
+The personal-data check runs on every stored title and sentence before they are written, and a page whose address
+itself looks like personal data is left out (5 of 28,235).

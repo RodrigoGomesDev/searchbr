@@ -17,7 +17,9 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint .",
-    "typecheck": "tsc -p . && tsc -p packages/core && tsc -p packages/crawler",
+    "typecheck": "tsc -p . && tsc -p packages/core && tsc -p packages/crawler && tsc -p packages/build",
+    "index:build": "node --max-old-space-size=3072 packages/build/src/cli.ts build",
+    "query": "node packages/build/src/cli.ts query",
     "crawl": "node packages/crawler/src/cli.ts crawl",
     "crawl:stats": "node packages/crawler/src/cli.ts stats",
     "check": "pnpm lint && pnpm typecheck && pnpm test"

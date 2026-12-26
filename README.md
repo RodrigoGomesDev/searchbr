@@ -19,6 +19,14 @@ Status: just started. Nothing is online yet.
   pnpm crawl --seeds seeds/br.txt --budget 5000   # Ctrl-C stops cleanly; running it again continues
   pnpm crawl:stats
   ```
+- `packages/build`: turns the crawled pages into the index. Its own HTML-to-text (title, headings, body; menus and
+  footers dropped), a filter that removes e-mails, phone numbers and CPF/CNPJ numbers before anything is stored,
+  up to four sentences kept per page (no full copy of anyone's page), and the index files.
+
+  ```sh
+  pnpm index:build                          # reads ~/.cache/searchbr, writes dist/idx
+  pnpm query "vestibular unicamp" --explain # same engine the browser will use, reading by byte ranges
+  ```
 - `design/layout.html`: the picked layout (static prototype). Colors and wordmark are not final.
 
 ## Rules the project keeps

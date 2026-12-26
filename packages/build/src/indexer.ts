@@ -1,0 +1,185 @@
+/**
+ * Builds the index files from pages given in URL order (host, then path), so pages of one site get neighbouring
+ * numbers. Everything is kept in memory: at 50k pages the postings are a few hundred MB.
+ */
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  ByteWriter,
+  DEFAULT_BM25,
+  FIELDS,
+  FORMAT_VERSION,
+  TERMS_PER_BLOCK,
+  crc32,
+  encodeDocRecord,
+  encodeLex,
+  encodePostings,
+  encodeSnippets,
+  encodeTermBlock,
+  tokenize,
+  weightedTf,
+  writeHeader,
+  type Bm25Settings,
+  type Field,
+  type IndexFile,
+  type LexBlock,
+  type Manifest,
+  type Posting,
+  type TermEntry,
+} from '@searchbr/core';
+import { findPII, stripPII } from './pii.ts';
+import { chooseSnippets } from './snippets.ts';
+import type { PageText } from './text.ts';
+
+function decodeURIComponentSafe(url: string): string {
+  try {
+    return decodeURIComponent(url);
+  } catch {
+    return url;
+  }
+}
+
+export interface BuildStats {
+  docs: number;
+  terms: number;
+  postings: number;
+  sites: number;
+  skippedForPII: number;
+  bytes: Record<IndexFile, number>;
+  bytesPerDoc: number;
+}
+
+export class IndexBuilder {
+  private readonly postings = new Map<string, number[]>(); // flat: doc, tfTitle, tfHeadings, tfBody
+  private readonly lengths: Record<Field, number>[] = [];
+  private readonly snippets: Uint8Array[] = [];
+  private readonly sites = new Set<string>();
+  private readonly bm25: Bm25Settings;
+  skippedForPII = 0;
+
+  constructor(bm25: Bm25Settings = DEFAULT_BM25) {
+    this.bm25 = bm25;
+  }
+
+  get size(): number {
+    return this.lengths.length;
+  }
+
+  /**
+   * Add one page; it gets the next number. Callers add pages host by host (see crawl-input.ts) so that a site's
+   * pages have neighbouring numbers. PII is removed here, before anything is counted or stored.
+   */
+  add(url: string, page: PageText): number {
+    // An address that itself looks like personal data (an e-mail in the path, a CPF as an id) is left out whole.
+    if (findPII(decodeURIComponentSafe(url))) {
+      this.skippedForPII++;
+      return -1;
+    }
+    const doc = this.lengths.length;
+    const fields: Record<Field, string> = { title: stripPII(page.title), headings: stripPII(page.headings), body: stripPII(page.body) };
+    const counts = new Map<string, [number, number, number]>();
+    const length: Record<Field, number> = { title: 0, headings: 0, body: 0 };
+    FIELDS.forEach((field, fi) => {
+      const words = tokenize(fields[field]);
+      length[field] = words.length;
+      for (const w of words) {
+        let c = counts.get(w);
+        if (!c) counts.set(w, (c = [0, 0, 0]));
+        c[fi]!++;
+      }
+    });
+    for (const [term, c] of counts) {
+      let list = this.postings.get(term);
+      if (!list) this.postings.set(term, (list = []));
+      list.push(doc, c[0], c[1], c[2]);
+    }
+    this.lengths.push(length);
+    const title = fields.title.trim() || url;
+    const snippets = chooseSnippets(fields.body, fields.title);
+    // Build check: nothing stored may still look like personal data (the filter above should make this impossible).
+    for (const stored of [title, ...snippets]) {
+      const leak = findPII(stored);
+      if (leak) throw new Error(`build check failed: personal data pattern in stored text of ${url}: "${leak}"`);
+    }
+    this.snippets.push(encodeSnippets({ url, title, snippets }));
+    this.sites.add(new URL(url).hostname);
+    return doc;
+  }
+
+  write(outDir: string): BuildStats {
+    mkdirSync(outDir, { recursive: true });
+    const docs = this.lengths.length;
+    const avg: Record<Field, number> = { title: 0, headings: 0, body: 0 };
+    for (const l of this.lengths) for (const f of FIELDS) avg[f] += l[f] / Math.max(docs, 1);
+
+    // snip.bin and docs.bin
+    const snip = new ByteWriter(1 << 20);
+    writeHeader(snip);
+    const docsBin = new ByteWriter(8 + docs * 20);
+    writeHeader(docsBin);
+    this.snippets.forEach((bytes, doc) => {
+      encodeDocRecord(docsBin, { snipOffset: snip.length, snipLength: bytes.length, length: this.lengths[doc]! });
+      snip.bytes(bytes);
+    });
+
+    // post.bin, terms.bin, lex.bin
+    const terms = [...this.postings.keys()].sort();
+    const post = new ByteWriter(1 << 22);
+    writeHeader(post);
+    const termsBin = new ByteWriter(1 << 20);
+    writeHeader(termsBin);
+    const lex: LexBlock[] = [];
+    let block: TermEntry[] = [];
+    let totalPostings = 0;
+    const flush = () => {
+      if (block.length === 0) return;
+      const bytes = encodeTermBlock(block);
+      lex.push({ firstTerm: block[0]!.term, offset: termsBin.length, length: bytes.length });
+      termsBin.bytes(bytes);
+      block = [];
+    };
+    for (const term of terms) {
+      const flat = this.postings.get(term)!;
+      const list: Posting[] = [];
+      for (let i = 0; i < flat.length; i += 4) {
+        const doc = flat[i]!;
+        const tf = { title: flat[i + 1]!, headings: flat[i + 2]!, body: flat[i + 3]! };
+        list.push({ doc, tf, wtf: weightedTf(tf, this.lengths[doc]!, avg, this.bm25) });
+      }
+      const bytes = encodePostings(list);
+      block.push({ term, df: list.length, postOffset: post.length, postLength: bytes.length });
+      post.bytes(bytes);
+      totalPostings += list.length;
+      if (block.length === TERMS_PER_BLOCK) flush();
+    }
+    flush();
+
+    const files: Record<IndexFile, Uint8Array> = {
+      'lex.bin': encodeLex(lex),
+      'terms.bin': termsBin.finish(),
+      'post.bin': post.finish(),
+      'docs.bin': docsBin.finish(),
+      'snip.bin': snip.finish(),
+    };
+    const manifest: Manifest = {
+      format: FORMAT_VERSION,
+      builtAt: new Date().toISOString(),
+      docs,
+      terms: terms.length,
+      sites: this.sites.size,
+      avgLength: avg,
+      bm25: this.bm25,
+      files: {} as Manifest['files'],
+    };
+    const bytes = {} as Record<IndexFile, number>;
+    for (const [name, data] of Object.entries(files) as [IndexFile, Uint8Array][]) {
+      writeFileSync(join(outDir, name), data);
+      manifest.files[name] = { bytes: data.length, crc32: crc32(data) };
+      bytes[name] = data.length;
+    }
+    writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    const total = Object.values(bytes).reduce((a, b) => a + b, 0);
+    return { docs, terms: terms.length, postings: totalPostings, sites: this.sites.size, skippedForPII: this.skippedForPII, bytes, bytesPerDoc: docs ? total / docs : 0 };
+  }
+}

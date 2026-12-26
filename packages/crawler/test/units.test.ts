@@ -109,6 +109,7 @@ describe('html scanner', () => {
 
   it('decodes entities', () => {
     expect(decodeEntities('a&amp;b &#231;&#xE3;o &nbsp;&unknown;')).toBe('a&b ção \u00a0&unknown;');
+    expect(decodeEntities('S&atilde;o Jos&eacute; &Agrave; &ccedil; 1&ordm; &frac12; &yuml;')).toBe('São José À ç 1º ½ ÿ');
   });
 });
 

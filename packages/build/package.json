@@ -1,0 +1,15 @@
+{
+  "name": "@searchbr/build",
+  "version": "0.1.0",
+  "description": "Turns the crawled pages into the static index files the browser reads by byte ranges.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@searchbr/core": "workspace:*",
+    "@searchbr/crawler": "workspace:*"
+  }
+}
