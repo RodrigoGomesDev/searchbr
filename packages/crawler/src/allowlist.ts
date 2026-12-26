@@ -1,0 +1,66 @@
+/**
+ * Which hosts the crawler may visit. Everything not listed here is out, and that is the point: no `com.br`, no
+ * company sites, no people search. A host is in when it ends (on a dot boundary) with one of the public suffixes
+ * below or with one of the hand-checked institution domains.
+ */
+
+/** Second-level .br domains run by public bodies, universities and non-profits (registro.br categories). */
+export const PUBLIC_SUFFIXES = ['gov.br', 'leg.br', 'jus.br', 'mp.br', 'def.br', 'edu.br', 'org.br', 'blog.br', 'wiki.br', 'ong.br'] as const;
+
+/**
+ * Public universities and research institutes that use a bare `.br` domain instead of `edu.br`/`gov.br`.
+ * Each was checked by hand. State-owned companies are left out on purpose, even when they do research.
+ */
+export const INSTITUTIONS = [
+  'usp.br', 'unicamp.br', 'unesp.br', 'unifesp.br', 'ufscar.br', 'ufabc.edu.br',
+  'ufmg.br', 'ufjf.br', 'ufv.br', 'ufu.br', 'ufop.edu.br',
+  'ufrj.br', 'uff.br', 'uerj.br', 'unirio.br', 'ufrrj.br',
+  'ufrgs.br', 'ufsc.br', 'ufpr.br', 'utfpr.edu.br', 'ufsm.br', 'ufpel.edu.br',
+  'ufba.br', 'ufpe.br', 'ufc.br', 'ufrn.br', 'ufpb.br', 'ufal.br', 'ufs.br', 'ufma.br', 'ufpi.br',
+  'unb.br', 'ufg.br', 'ufms.br', 'ufmt.br',
+  'ufpa.br', 'ufam.edu.br', 'ufrr.br', 'unifap.br', 'ufac.br', 'unir.br', 'uft.edu.br',
+  'fiocruz.br', 'inpe.br', 'impa.br', 'cbpf.br', 'lncc.br', 'ita.br', 'rnp.br', 'fapesp.br', 'fuvest.br',
+] as const;
+
+const BLOCKED_SUFFIXES = ['com.br', 'net.br', 'emp.br', 'ind.br', 'srv.br', 'nom.br'];
+
+function endsOnDot(host: string, suffix: string): boolean {
+  return host === suffix || host.endsWith(`.${suffix}`);
+}
+
+export interface AllowlistOptions {
+  /** Hosts removed on request (seeds/blocked.txt). Matching is by suffix, like the allowlist. */
+  blocked?: readonly string[];
+  /** Extra hosts for tests or a curated blog list. */
+  extra?: readonly string[];
+}
+
+export function makeAllowlist(options: AllowlistOptions = {}): (host: string) => boolean {
+  const blocked = options.blocked ?? [];
+  const allowed = [...PUBLIC_SUFFIXES, ...INSTITUTIONS, ...(options.extra ?? [])];
+  return (rawHost: string) => {
+    const host = rawHost.toLowerCase().replace(/\.$/, '');
+    if (!/^[a-z0-9.-]+$/.test(host)) return false; // IDNs arrive punycoded; anything else is not a hostname
+    if (BLOCKED_SUFFIXES.some((s) => endsOnDot(host, s))) return false;
+    if (blocked.some((s) => endsOnDot(host, s))) return false;
+    if ((PUBLIC_SUFFIXES as readonly string[]).includes(host)) return false; // the bare suffix is not a site
+    return allowed.some((s) => endsOnDot(host, s));
+  };
+}
+
+/**
+ * The "site" a host belongs to, for the wait between requests: an institution domain from the hand list
+ * (every *.ufpr.br host is "ufpr.br"), or the one label in front of a public suffix ("portal.inmet.gov.br" ->
+ * "inmet.gov.br"). Hosts of one site usually share servers, so they share one wait.
+ */
+export function siteOf(rawHost: string, extra: readonly string[] = []): string {
+  const host = rawHost.toLowerCase().replace(/\.$/, '');
+  const institution = [...INSTITUTIONS, ...extra]
+    .filter((s) => host === s || host.endsWith(`.${s}`))
+    .sort((a, b) => b.length - a.length)[0];
+  if (institution) return institution;
+  const labels = host.split('.');
+  const suffix = PUBLIC_SUFFIXES.find((s) => host.endsWith(`.${s}`));
+  const keep = suffix ? suffix.split('.').length + 1 : 3;
+  return labels.slice(-keep).join('.');
+}

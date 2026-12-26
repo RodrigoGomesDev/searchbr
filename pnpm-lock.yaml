@@ -35,6 +35,12 @@ importers:
 
   packages/core: {}
 
+  packages/crawler:
+    dependencies:
+      '@searchbr/core':
+        specifier: workspace:*
+        version: link:../core
+
 packages:
 
   '@cacheable/memory@2.2.2':

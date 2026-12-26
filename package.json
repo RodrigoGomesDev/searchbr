@@ -17,7 +17,9 @@
   "scripts": {
     "test": "vitest run",
     "lint": "eslint .",
-    "typecheck": "tsc -p . && tsc -p packages/core",
+    "typecheck": "tsc -p . && tsc -p packages/core && tsc -p packages/crawler",
+    "crawl": "node packages/crawler/src/cli.ts crawl",
+    "crawl:stats": "node packages/crawler/src/cli.ts stats",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {

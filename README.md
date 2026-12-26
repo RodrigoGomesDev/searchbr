@@ -11,6 +11,14 @@ Status: just started. Nothing is online yet.
 - `packages/core`: the parts shared by the crawler, the index builder and the browser. No I/O.
   - `tokenize`: how text becomes words (accents and case folded, split on anything that is not a letter or a digit).
   - `robots`: a robots.txt reader written from RFC 9309, tested against the RFC's own examples.
+- `packages/crawler`: the polite crawler. A queue in SQLite that survives restarts, robots.txt per host, a
+  5-second wait per site, a 2 MB cap per page, HTML only, raw pages saved as compressed WARC files on your disk
+  (never pushed). Stops by itself when free disk drops under 15 GB.
+
+  ```sh
+  pnpm crawl --seeds seeds/br.txt --budget 5000   # Ctrl-C stops cleanly; running it again continues
+  pnpm crawl:stats
+  ```
 - `design/layout.html`: the picked layout (static prototype). Colors and wordmark are not final.
 
 ## Rules the project keeps

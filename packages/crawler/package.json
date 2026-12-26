@@ -1,0 +1,17 @@
+{
+  "name": "@searchbr/crawler",
+  "version": "0.1.0",
+  "description": "Polite crawler for the allowlisted Brazilian public web. Runs on a laptop, resumable.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "searchbr-crawl": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@searchbr/core": "workspace:*"
+  }
+}

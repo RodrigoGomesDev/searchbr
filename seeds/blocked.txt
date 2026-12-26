@@ -1,0 +1,1 @@
+# Sites removed on request (one host or domain per line). They are never crawled and are dropped at the next build.

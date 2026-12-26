@@ -27,3 +27,21 @@ Compatibility decomposition also turns "º", "ª", "²" and ligatures like "ﬁ"
 ("ℌ" decomposes to an uppercase "H"; lowercasing "İ" adds a combining dot); property tests check that the result is
 a fixed point. Thousands and decimal marks are not interpreted: "1.204" is the two words "1" and "204", the same at
 index time and at query time.
+
+## 4. The wait is per site, not per host (2026-12-26)
+
+The first real test crawl showed universities with dozens of subdomains (`prograd.ufpr.br`, `www.bio.ufpr.br`, ...).
+Waiting 5 seconds per host would have meant dozens of requests at once to what is usually the same set of servers.
+So the 5-second wait is shared by every host of one site: an institution domain from the hand list (`ufpr.br`), or
+the one label in front of a public suffix (`ibge.gov.br`). robots.txt is still read per host, as RFC 9309 says. A
+429 or 503 from one host slows the whole site down.
+
+## 5. Redirects are queued, not followed (2026-12-26)
+
+A redirect target goes into the queue like any other link, so it passes the allowlist, robots.txt and the wait. Loops
+end on their own because a URL is queued only once; chains stop after 5 hops.
+
+## 6. nom.br is out (2026-12-26)
+
+`nom.br` is the category for individual people's domains. The project does not do people search and does not want
+pages about individuals in the index, so it was moved from the allowlist to the blocked list.
