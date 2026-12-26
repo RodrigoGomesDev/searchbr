@@ -21,6 +21,7 @@
     "web:dev": "pnpm --filter @searchbr/web dev",
     "web:build": "pnpm --filter @searchbr/web build",
     "index:build": "node --max-old-space-size=3072 packages/build/src/cli.ts build",
+    "eval": "node packages/build/src/cli.ts eval",
     "query": "node packages/build/src/cli.ts query",
     "crawl": "node packages/crawler/src/cli.ts crawl",
     "crawl:stats": "node packages/crawler/src/cli.ts stats",

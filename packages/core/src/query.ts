@@ -5,10 +5,12 @@
  */
 
 import {
+  DEFAULT_RANKING,
   DOC_RECORD_BYTES,
   HEADER_BYTES,
   decodeDocRecord,
   decodeLex,
+  decodeRanks,
   decodePostings,
   decodeSnippets,
   decodeTermBlock,
@@ -72,9 +74,27 @@ export interface Result {
   url: string;
   title: string;
   snippet: string;
+  /** words + links. */
   score: number;
+  /** The words part (BM25F). */
+  words: number;
+  /** The links part: link rank (0-1) x links weight x the query's best word score. */
+  links: number;
+  /** Link rank of the page, 0-1. */
+  linkRank: number;
+  linkingSites: number;
+  linkingPages: number;
   /** Per query word: where it was found and how much it gave. */
   why: TermExplanation[];
+}
+
+export interface SearchOptions {
+  /** How many results (default 10). */
+  k?: number;
+  /** At most this many results from one host (default 2). */
+  maxPerSite?: number;
+  /** Weight of links (default: the manifest's). 0 = words only. */
+  links?: number;
 }
 
 export interface SearchOutcome {
@@ -117,26 +137,40 @@ export function queryTerms(query: string): string[] {
 export class SearchIndex {
   readonly manifest: Manifest;
   private readonly lex: LexBlock[];
+  private readonly ranks: Uint8Array;
   private readonly source: RangeSource;
 
-  private constructor(source: RangeSource, manifest: Manifest, lex: LexBlock[]) {
+  private constructor(source: RangeSource, manifest: Manifest, lex: LexBlock[], ranks: Uint8Array) {
     this.source = source;
     this.manifest = manifest;
     this.lex = lex;
+    this.ranks = ranks;
   }
 
+  /** Reads what every query needs, once: manifest, the dictionary's table and the link ranks. */
   static async open(source: RangeSource): Promise<SearchIndex> {
     const manifest = JSON.parse(new TextDecoder().decode(await source.readAll('manifest.json'))) as Manifest;
     const lex = decodeLex(await source.readAll('lex.bin'));
-    return new SearchIndex(source, manifest, lex);
+    const ranks = decodeRanks(await source.readAll('rank.bin'));
+    return new SearchIndex(source, manifest, lex, ranks);
   }
 
-  /** Startup cost the first query pays once (manifest + lex). */
+  /** Link rank of a page, 0-1. */
+  linkRank(doc: number): number {
+    return (this.ranks[doc] ?? 0) / 255;
+  }
+
   /**
-   * Top k pages for a query. At most `maxPerSite` results come from one host, so one big site cannot fill the
-   * page; candidates are read in score order until k are accepted (each costs one small record + snippet read).
+   * Top k pages for a query. Words decide which pages are candidates; the best `ranking.rerank` of them by words
+   * then get their links part added. At most `maxPerSite` results come from one host, and a second page with the
+   * same title on the same host is skipped; candidates are read in score order until k are accepted (each costs one
+   * small record + snippet read).
    */
-  async search(query: string, k = 10, maxPerSite = 2): Promise<SearchOutcome> {
+  async search(query: string, options: SearchOptions = {}): Promise<SearchOutcome> {
+    const k = options.k ?? 10;
+    const maxPerSite = options.maxPerSite ?? 2;
+    const ranking = this.manifest.ranking ?? DEFAULT_RANKING;
+    const linksWeight = options.links ?? ranking.links;
     const src = new CountingSource(this.source);
     const { docs: totalDocs, bm25, avgLength } = this.manifest;
     const terms = queryTerms(query);
@@ -165,17 +199,28 @@ export class SearchIndex {
       const i = idf(totalDocs, list.df);
       for (const p of list.postings) scores.set(p.doc, (scores.get(p.doc) ?? 0) + bm25f(p.wtf, i, bm25.k1));
     }
-    const ranked = [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    const byWords = [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    const best = byWords[0]?.[1] ?? 0;
+    const linkPart = (doc: number) => linksWeight * this.linkRank(doc) * best;
+    const head = byWords
+      .slice(0, ranking.rerank)
+      .map(([doc, words]) => [doc, words, words + linkPart(doc)] as const)
+      .sort((a, b) => b[2] - a[2] || a[0] - b[0]);
+    const ranked = [...head, ...byWords.slice(ranking.rerank).map(([doc, words]) => [doc, words, words + linkPart(doc)] as const)];
 
     const results: Result[] = [];
     const perSite = new Map<string, number>();
-    for (const [doc, score] of ranked) {
+    const titles = new Set<string>();
+    for (const [doc, words, score] of ranked) {
       if (results.length >= k) break;
       const record = decodeDocRecord(await src.because('tamanho da página').read('docs.bin', HEADER_BYTES + doc * DOC_RECORD_BYTES, DOC_RECORD_BYTES));
       const snip = decodeSnippets(await src.because('título e trechos').read('snip.bin', record.snipOffset, record.snipLength));
       const host = hostOf(snip.url);
       const seen = perSite.get(host) ?? 0;
       if (seen >= maxPerSite) continue;
+      const titleKey = `${host}\u0000${tokenize(snip.title).join(' ')}`;
+      if (titles.has(titleKey)) continue;
+      titles.add(titleKey);
       perSite.set(host, seen + 1);
       const why = lists
         .map((list) => {
@@ -183,7 +228,19 @@ export class SearchIndex {
           return p ? explainTerm(list.term, list.df, totalDocs, p.tf, record.length, avgLength, bm25) : null;
         })
         .filter((x): x is TermExplanation => x !== null);
-      results.push({ doc, url: snip.url, title: snip.title, snippet: pickSnippet(snip.snippets, terms), score, why });
+      results.push({
+        doc,
+        url: snip.url,
+        title: snip.title,
+        snippet: pickSnippet(snip.snippets, terms),
+        score,
+        words,
+        links: score - words,
+        linkRank: this.linkRank(doc),
+        linkingSites: record.linkingSites,
+        linkingPages: record.linkingPages,
+        why,
+      });
     }
 
     return { query, terms, missing, matched: scores.size, results, reads: src.reads, bytes: src.bytes };

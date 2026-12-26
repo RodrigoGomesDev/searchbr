@@ -131,7 +131,7 @@ describe('build then query (end to end, by byte ranges)', () => {
     expect(top.snippet).toContain('vestibular');
 
     // At most maxPerSite results per host.
-    const one = await index.search('vestibular', 10, 1);
+    const one = await index.search('vestibular', { maxPerSite: 1 });
     const hosts = one.results.map((r) => new URL(r.url).hostname);
     expect(new Set(hosts).size).toBe(hosts.length);
 

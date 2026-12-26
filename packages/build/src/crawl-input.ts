@@ -1,12 +1,22 @@
 /** Pages from a crawl (frontier.sqlite + WARC files), in URL order, decoded and turned into text. */
 
 import { DatabaseSync } from 'node:sqlite';
-import { decodeHtml, makeAllowlist, readWarcRecord } from '@searchbr/crawler';
+import { PRODUCT_TOKEN, decodeHtml, makeAllowlist, readWarcRecord } from '@searchbr/crawler';
+import { extractLinks, type PageLink } from './links.ts';
 import { htmlToText, type PageText } from './text.ts';
 
 export interface CrawledPage {
   url: string;
   text: PageText;
+  links: PageLink[];
+}
+
+/** URL -> where it redirected, as recorded by the crawler. */
+export function readRedirects(frontierPath: string): Map<string, string> {
+  const db = new DatabaseSync(frontierPath, { readOnly: true });
+  const rows = db.prepare("SELECT url, note FROM frontier WHERE status = 'redirect' AND note IS NOT NULL").all() as { url: string; note: string }[];
+  db.close();
+  return new Map(rows.map((r) => [r.url, r.note]));
 }
 
 export interface InputStats {
@@ -49,13 +59,14 @@ export function* crawledPages(frontierPath: string, options: { limit?: number; b
     }
     const record = readWarcRecord(row.warc_file, row.warc_offset, row.warc_length);
     const contentType = /^content-type: (.*)$/im.exec(record.http)?.[1] ?? 'text/html';
-    const text = htmlToText(decodeHtml(record.body, contentType));
+    const html = decodeHtml(record.body, contentType);
+    const text = htmlToText(html);
     if (text.body.length + text.title.length < 80) {
       stats.empty++;
       continue;
     }
     yielded++;
-    yield { url: row.url, text };
+    yield { url: row.url, text, links: extractLinks(html, row.url, PRODUCT_TOKEN) };
   }
   return stats;
 }

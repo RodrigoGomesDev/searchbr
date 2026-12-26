@@ -137,8 +137,14 @@ mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; p
 .result .snip { color: #bfc3c7; }
 .why-btn { position: absolute; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: 4px 11px; font-size: 12px; color: var(--dim); border: 0.5px solid rgba(255, 255, 255, 0.14); border-radius: 999px; }
 .why-btn.on { color: var(--ink); }
-.why-btn i { display: block; width: 30px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.why-btn i { display: flex; width: 30px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .why-btn i b { display: block; height: 100%; background: var(--words); }
+.why-btn i b.l { background: var(--links); }
+.mix { display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: rgba(255, 255, 255, 0.1); margin-top: 14px; }
+.mix i { display: block; height: 100%; }
+.legend { display: flex; gap: 14px; margin-top: 7px; font-size: 12px; color: var(--dim); }
+.legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+.part { margin-top: 16px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 .empty { max-width: 560px; color: var(--dim); font-size: 15px; }
 
 /* popover */

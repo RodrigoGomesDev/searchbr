@@ -1,6 +1,9 @@
-export { crawledPages, type CrawledPage, type InputStats } from './crawl-input.ts';
+export { crawledPages, readRedirects, type CrawledPage, type InputStats } from './crawl-input.ts';
+export { firstRelevant, isFrontPage, isRelevant, parseJudged, summarize, type JudgedQuery, type Summary } from './eval.ts';
+export { ANCHOR_NOISE, DEFAULT_PAGERANK, LinkGraph, pageRank, rankBytes, type LinkData, type PageRankOptions } from './linkgraph.ts';
+export { MAX_LINKS_PER_PAGE, extractLinks, type PageLink } from './links.ts';
 export { FileSource } from './files.ts';
-export { IndexBuilder, type BuildStats } from './indexer.ts';
+export { DEFAULT_SAME_SITE_WEIGHT, IndexBuilder, type BuildStats, type BuilderOptions } from './indexer.ts';
 export { findPII, stripPII } from './pii.ts';
 export { MAX_SNIPPETS, chooseSnippets, splitSentences } from './snippets.ts';
 export { htmlToText, type PageText } from './text.ts';

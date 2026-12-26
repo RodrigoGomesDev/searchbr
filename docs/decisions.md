@@ -90,3 +90,41 @@ The Mac app is the same page inside a WebKit window. Instead of a local web serv
 `searchbr://` address itself, byte ranges included, from files inside the app bundle. So the app needs no network
 and no open port, and links to results open in the default browser, never inside the app. The app is signed
 ad hoc for this machine only; it is not notarized or distributed.
+
+## 11. Links in the ranking, checked against a judged query set (2026-12-26)
+
+Word counts alone (BM25F) put a deep page that repeats a name above the organization's own front page: "inmet" gave
+`/sobre`, "fapesp" gave the news agency. Two signals from links were added, as the design planned for milestone 3:
+
+- **Anchor text.** The words OTHER sites use in links to a page become a fourth field, counted once per linking site
+  (so one site's menu cannot pump it), boost 2, never length-normalized. Generic words ("clique aqui", "saiba mais",
+  "portal", "www") are dropped.
+- **Link rank.** PageRank over the links between indexed pages (damping 0.85, rounds until the change is under 1e-9,
+  rank of pages without links out spread over all). A link inside one site weighs 0.2 against 1 for a link from
+  another site, because most links inside a site are menus. The rank is log-scaled to one byte per page
+  (`rank.bin`, read once when the index opens). Words still decide which pages are candidates; the best 200 by
+  words get `0.1 x link rank x the query's best word score` added. "Por que aqui?" shows both parts.
+
+Also: a second page with the same title on the same site is skipped (two "Instituto Nacional de Meteorologia - INMET"
+pages in a row).
+
+To check this is better and not just different, `eval/queries.tsv` holds 45 queries (30 looking for an organization,
+15 looking for a subject) with the sites that should come up, written before looking at any results. `pnpm eval`
+runs them. These are my labels and the set is small, so it guards against regressions; it is not a public quality
+claim. Milestone 4 replaces it with Rodrigo's own judged set.
+
+| setting | first result right | right in top 3 | MRR@10 | organization's front page first |
+| --- | --- | --- | --- | --- |
+| before: words only (index v1) | 64% | 87% | 0.755 | 5 of 30 |
+| anchor text + same-title skip, no link rank | 67% | 89% | 0.776 | 11 of 30 |
+| **chosen: + link rank 0.1, same-site links 0.2** | **71%** | **91%** | **0.808** | **17 of 30** |
+| link rank 0.3 instead | 67% | 84% | 0.766 | 19 of 30 |
+| same-site links 1 instead (link rank 0.15) | 67% | 93% | 0.791 | 16 of 30 |
+| anchor boost 4 instead | 71% | 91% | 0.808 | 22 of 30, but subject queries fell (MRR 0.681 vs 0.712) |
+| "pages with all the words first" (tried, no change) | - | - | - | - |
+
+More weight on links finds more front pages but pushes subject queries down, so the weight stays small. The crawl is
+broad and shallow (4,081 sites, about 11 pages each), so only 40,025 links go between different sites and 2,965 pages
+have any link from another site; a deeper crawl should make links count for more. Cost: one more number per posting
+(post.bin 80 -> 93 MB) and 47 KB of ranks read once. Index format is now v2.
+

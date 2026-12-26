@@ -3,14 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { ByteReader, ByteWriter, crc32 } from '../src/codec.ts';
 import {
   DEFAULT_BM25,
+  DOC_RECORD_BYTES,
   decodeDocRecord,
   decodeLex,
   decodePostings,
+  decodeRanks,
   decodeSnippets,
   decodeTermBlock,
   encodeDocRecord,
   encodeLex,
   encodePostings,
+  encodeRanks,
   encodeSnippets,
   encodeTermBlock,
   WTF_SCALE,
@@ -79,19 +82,22 @@ describe('record encodings round-trip', () => {
     expect(decodeLex(encodeLex(lex))).toEqual(lex);
 
     const postings = [
-      { doc: 3, tf: { title: 1, headings: 0, body: 4 }, wtf: 2.5 },
-      { doc: 900, tf: { title: 0, headings: 2, body: 0 }, wtf: 1.015625 },
+      { doc: 3, tf: { title: 1, headings: 0, body: 4, anchor: 7 }, wtf: 2.5 },
+      { doc: 900, tf: { title: 0, headings: 2, body: 0, anchor: 0 }, wtf: 1.015625 },
     ];
     expect(decodePostings(encodePostings(postings), 2)).toEqual(postings);
     // wtf is stored in steps of 1/WTF_SCALE
-    expect(decodePostings(encodePostings([{ doc: 0, tf: { title: 0, headings: 0, body: 1 }, wtf: 0.3 }]), 1)[0]!.wtf).toBeCloseTo(0.3, 1);
+    expect(decodePostings(encodePostings([{ doc: 0, tf: { title: 0, headings: 0, body: 1, anchor: 0 }, wtf: 0.3 }]), 1)[0]!.wtf).toBeCloseTo(0.3, 1);
     expect(1 / WTF_SCALE).toBeLessThan(0.02);
 
     const w = new ByteWriter();
-    const record = { snipOffset: 1234, snipLength: 99, length: { title: 7, headings: 30, body: 100_000 } };
+    const record = { snipOffset: 1234, snipLength: 99, length: { title: 7, headings: 30, body: 100_000, anchor: 12 }, linkingSites: 3, linkingPages: 70_000 };
     encodeDocRecord(w, record);
-    expect(w.length).toBe(20);
-    expect(decodeDocRecord(w.finish())).toEqual(record);
+    expect(w.length).toBe(DOC_RECORD_BYTES);
+    expect(decodeDocRecord(w.finish())).toEqual({ ...record, linkingPages: 65535 });
+
+    const ranks = Uint8Array.from([0, 17, 255]);
+    expect([...decodeRanks(encodeRanks(ranks))]).toEqual([0, 17, 255]);
 
     const snip = { url: 'https://x.gov.br/a', title: 'Ação', snippets: ['um', 'dois'] };
     expect(decodeSnippets(encodeSnippets(snip))).toEqual(snip);
@@ -107,24 +113,28 @@ describe('BM25F', () => {
     // N = 3, the word is in 1 page, tf 2 in a body as long as the average.
     const i = idf(3, 1);
     expect(i).toBeCloseTo(Math.log(1 + 2.5 / 1.5), 10);
-    const wtf = weightedTf({ title: 0, headings: 0, body: 2 }, { title: 0, headings: 0, body: 4 }, { title: 1, headings: 1, body: 4 }, DEFAULT_BM25);
+    const wtf = weightedTf({ title: 0, headings: 0, body: 2, anchor: 0 }, { title: 0, headings: 0, body: 4, anchor: 0 }, { title: 1, headings: 1, body: 4, anchor: 0 }, DEFAULT_BM25);
     expect(wtf).toBe(2);
     expect(bm25f(wtf, i, 1.2)).toBeCloseTo((0.980829 * 2 * 2.2) / 3.2, 5);
   });
 
   it('boosts the title and punishes long fields', () => {
     expect(lengthNorm(0.75, 8, 4)).toBe(1.75);
+    expect(lengthNorm(0, 800, 4)).toBe(1);
     const s = DEFAULT_BM25;
-    const avg = { title: 5, headings: 10, body: 100 };
-    const inTitle = weightedTf({ title: 1, headings: 0, body: 0 }, { title: 5, headings: 10, body: 100 }, avg, s);
-    const inBody = weightedTf({ title: 0, headings: 0, body: 1 }, { title: 5, headings: 10, body: 100 }, avg, s);
-    const inLongBody = weightedTf({ title: 0, headings: 0, body: 1 }, { title: 5, headings: 10, body: 1000 }, avg, s);
+    const avg = { title: 5, headings: 10, body: 100, anchor: 0 };
+    const inTitle = weightedTf({ title: 1, headings: 0, body: 0, anchor: 0 }, { title: 5, headings: 10, body: 100, anchor: 0 }, avg, s);
+    const inBody = weightedTf({ title: 0, headings: 0, body: 1, anchor: 0 }, { title: 5, headings: 10, body: 100, anchor: 0 }, avg, s);
+    const inLongBody = weightedTf({ title: 0, headings: 0, body: 1, anchor: 0 }, { title: 5, headings: 10, body: 1000, anchor: 0 }, avg, s);
     expect(inTitle).toBe(3 * inBody);
     expect(inLongBody).toBeLessThan(inBody);
+    // Anchor text is never length-normalized: more sites linking with other words is not a penalty.
+    const fromLinks = weightedTf({ title: 0, headings: 0, body: 0, anchor: 3 }, { title: 5, headings: 10, body: 100, anchor: 500 }, { ...avg, anchor: 0.2 }, s);
+    expect(fromLinks).toBe(3 * s.boosts.anchor);
   });
 
   it('explains a score as parts that add up', () => {
-    const e = explainTerm('unicamp', 10, 1000, { title: 1, headings: 1, body: 4 }, { title: 6, headings: 12, body: 300 }, { title: 6, headings: 12, body: 300 }, DEFAULT_BM25);
+    const e = explainTerm('unicamp', 10, 1000, { title: 1, headings: 1, body: 4, anchor: 0 }, { title: 6, headings: 12, body: 300, anchor: 0 }, { title: 6, headings: 12, body: 300, anchor: 0 }, DEFAULT_BM25);
     expect(e.fields.map((f) => f.field)).toEqual(['title', 'headings', 'body']);
     expect(e.fields.reduce((a, f) => a + f.score, 0)).toBeCloseTo(e.score, 10);
   });

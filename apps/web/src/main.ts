@@ -16,7 +16,7 @@ if (IN_MAC_APP) {
 const EXAMPLES = ['previsão do tempo', 'concurso público edital', 'como funciona o sus', 'vestibular 2027', 'bolsa de pesquisa'];
 const nf = new Intl.NumberFormat('pt-BR');
 const ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>`;
-const FIELD_NAME = { title: 'no título', headings: 'nos subtítulos', body: 'no texto' } as const;
+const FIELD_NAME = { title: 'no título', headings: 'nos subtítulos', body: 'no texto', anchor: 'em links de outros sites' } as const;
 
 function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -137,7 +137,7 @@ function resultsView(out: SearchOutcome, ms: number): void {
         <div class="site">${fav(r.url)}${esc(hostOf(r.url))}</div>
         <a class="title" href="${esc(r.url)}" target="_blank" rel="noopener" data-i="${i}">${highlight(r.title, out.terms)}</a>
         <div class="snip">${highlight(r.snippet, out.terms)}</div>
-        <button class="why-btn" type="button" data-why="${i}"><i><b style="width:${Math.round((r.score / top) * 100)}%"></b></i>Por que aqui?</button>
+        <button class="why-btn" type="button" data-why="${i}"><i><b style="width:${Math.round((r.words / top) * 100)}%"></b><b class="l" style="width:${Math.round((r.links / top) * 100)}%"></b></i>Por que aqui?</button>
       </article>`,
         )
         .join('')
@@ -176,21 +176,35 @@ function closePopover(): void {
 }
 
 function reasonHtml(r: Result, rank: number): string {
-  const total = r.why.reduce((a, t) => a + t.score, 0) || 1;
+  const wordsTotal = r.why.reduce((a, t) => a + t.score, 0);
+  const total = wordsTotal + r.links || 1;
+  const pct = (x: number) => Math.round((x / total) * 100);
   const docs = manifestDocs ?? 0;
+  const where = (f: { field: keyof typeof FIELD_NAME; tf: number }) =>
+    f.field === 'anchor' ? `em links de ${f.tf} ${f.tf === 1 ? 'outro site' : 'outros sites'}` : `${FIELD_NAME[f.field]} ${f.tf}×`;
   const words = r.why
-    .map((t) => {
-      const where = t.fields.map((f) => `${FIELD_NAME[f.field]} ${f.tf}×`).join(', ');
-      return `<div class="w"><div class="h"><b>“${esc(t.term)}”</b><span>${Math.round((t.score / total) * 100)}%</span></div>
-        <div class="track"><i style="width:${(t.score / total) * 100}%;background:var(--words)"></i></div>
-        <div class="d">${esc(where)} · aparece em ${nf.format(t.df)} de ${nf.format(docs)} páginas${t.df < docs / 100 ? ' (palavra rara: vale mais)' : ''}</div></div>`;
-    })
+    .map(
+      (t) => `<div class="w"><div class="h"><b>“${esc(t.term)}”</b><span>${pct(t.score)}%</span></div>
+        <div class="track"><i style="width:${pct(t.score)}%;background:var(--words)"></i></div>
+        <div class="d">${esc(t.fields.map(where).join(', '))} · aparece em ${nf.format(t.df)} de ${nf.format(docs)} páginas${t.df < docs / 100 ? ' (palavra rara: vale mais)' : ''}</div></div>`,
+    )
     .join('');
+  const linked =
+    r.linkingPages > 0
+      ? `${nf.format(r.linkingPages)} ${r.linkingPages === 1 ? 'página' : 'páginas'} de ${nf.format(r.linkingSites)} ${r.linkingSites === 1 ? 'outro site apontam' : 'outros sites apontam'} para cá`
+      : 'nenhum outro site aponta para cá (só links do próprio site)';
   return `<div class="head"><b>Por que em ${rank}º?</b><span class="glass cap seg"><button class="on" data-tab="why" type="button">Motivo</button><button data-tab="reads" type="button">O que foi lido</button></span></div>
     <div class="tab-why">
-      <div class="dim" style="margin-top:10px;font-size:12px">Por enquanto só as palavras contam. Palavra no título vale 3×, em subtítulo 2×, e quanto mais rara no índice, mais pesa.</div>
+      <div class="mix"><i style="width:${pct(wordsTotal)}%;background:var(--words)"></i><i style="width:${pct(r.links)}%;background:var(--links)"></i></div>
+      <div class="legend"><span style="--c:var(--words)">Palavras ${pct(wordsTotal)}%</span><span style="--c:var(--links)">Links ${pct(r.links)}%</span></div>
+      <div class="part">Palavras</div>
+      <div class="dim" style="margin-top:6px;font-size:12px">No título vale 3×, em subtítulo 2×, em links de outros sites 2×; quanto mais rara a palavra no índice, mais pesa.</div>
       ${words}
-      <div class="soon"><span><i style="background:var(--links)"></i>Links de outros sites para esta página: chega numa próxima etapa</span><span><i style="background:var(--meaning)"></i>Sentido (mesmo sem as palavras exatas): chega depois</span></div>
+      <div class="part">Links</div>
+      <div class="w"><div class="h"><b>Força dos links</b><span>${Math.round(r.linkRank * 100)} de 100</span></div>
+        <div class="track"><i style="width:${Math.round(r.linkRank * 100)}%;background:var(--links)"></i></div>
+        <div class="d">${linked}. Uma página citada por muitas outras sobe um pouco; as palavras continuam decidindo quem entra na lista.</div></div>
+      <div class="soon"><span><i style="background:var(--meaning)"></i>Sentido (mesmo sem as palavras exatas): chega numa próxima etapa</span></div>
     </div>
     <div class="tab-reads" hidden>${readsHtml(lastOutcome?.reads ?? [])}</div>
     <div class="actions"><a class="primary" href="${esc(r.url)}" target="_blank" rel="noopener" data-open>Abrir site</a></div>`;
@@ -261,9 +275,9 @@ async function route(): Promise<void> {
     manifestDocs = index.manifest.docs;
     manifestSites = index.manifest.sites;
     manifestFiles = index.manifest.files;
-    openedIndexBytes = index.manifest.files['lex.bin'].bytes;
+    openedIndexBytes = index.manifest.files['lex.bin'].bytes + index.manifest.files['rank.bin'].bytes;
     const started = performance.now();
-    const out = await index.search(q, 10);
+    const out = await index.search(q);
     resultsView(out, Math.round(performance.now() - started));
   } catch (error) {
     card.innerHTML = `<div class="results"><p class="empty">Não consegui abrir o índice (${esc(String(error))}). Tente de novo em instantes.</p></div>`;
@@ -293,7 +307,7 @@ async function start(): Promise<void> {
     manifestDocs = index.manifest.docs;
     manifestSites = index.manifest.sites;
     manifestFiles = index.manifest.files;
-    openedIndexBytes = index.manifest.files['lex.bin'].bytes;
+    openedIndexBytes = index.manifest.files['lex.bin'].bytes + index.manifest.files['rank.bin'].bytes;
   }
   renderRobot(crawl, manifestDocs, manifestSites);
   if (!location.hash.includes('q=')) homeView(crawl, manifestDocs, manifestSites);

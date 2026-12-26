@@ -16,4 +16,4 @@ export { ByteReader, ByteWriter, crc32, sharedPrefixBytes } from './codec.ts';
 export * from './format.ts';
 export { bm25f, explainTerm, idf, lengthNorm, weightedTf, type FieldPart, type TermExplanation } from './scoring.ts';
 export { STOPWORDS } from './stopwords.ts';
-export { CountingSource, SearchIndex, pickSnippet, queryTerms, type RangeSource, type Read, type Result, type SearchOutcome } from './query.ts';
+export { CountingSource, SearchIndex, pickSnippet, queryTerms, type RangeSource, type Read, type Result, type SearchOptions, type SearchOutcome } from './query.ts';

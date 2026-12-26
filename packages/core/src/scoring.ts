@@ -1,6 +1,6 @@
 /**
  * BM25F: each field's term count is divided by how long that field is compared to the average, then the fields are
- * added with their boosts (title 3, headings 2, body 1), then saturated once with k1, then times how rare the word
+ * added with their boosts (title 3, headings 2, body 1, links from other sites 2), then saturated once with k1, then times how rare the word
  * is (idf). The builder stores the field-combined count (tf~) per posting; the browser only does the last step.
  */
 
@@ -18,7 +18,7 @@ export function lengthNorm(b: number, length: number, average: number): number {
 /** tf~ = sum over fields of boost * tf / lengthNorm. */
 export function weightedTf(tf: Record<Field, number>, length: Record<Field, number>, avg: Record<Field, number>, s: Bm25Settings): number {
   let sum = 0;
-  for (const f of FIELDS) if (tf[f] > 0) sum += (s.boosts[f] * tf[f]) / lengthNorm(s.b, length[f], avg[f]);
+  for (const f of FIELDS) if (tf[f] > 0) sum += (s.boosts[f] * tf[f]) / lengthNorm(s.b[f], length[f], avg[f]);
   return sum;
 }
 
@@ -52,7 +52,7 @@ export function explainTerm(term: string, df: number, totalDocs: number, tf: Rec
   const fields: FieldPart[] = [];
   for (const f of FIELDS) {
     if (tf[f] === 0) continue;
-    const part = (s.boosts[f] * tf[f]) / lengthNorm(s.b, length[f], avg[f]);
+    const part = (s.boosts[f] * tf[f]) / lengthNorm(s.b[f], length[f], avg[f]);
     fields.push({ field: f, tf: tf[f], length: length[f], average: avg[f], score: wtf > 0 ? (score * part) / wtf : 0 });
   }
   return { term, df, idf: i, score, fields };
