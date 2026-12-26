@@ -1,0 +1,35 @@
+# searchbr
+
+A search engine for the Brazilian public web, written from scratch. The crawler, the index and the ranking are
+all ours, and there is no search server: your browser downloads only the few kilobytes of the index that a query
+needs and works out the answer itself. Every result says why it is there.
+
+Status: just started. Nothing is online yet.
+
+## What is in here so far
+
+- `packages/core`: the parts shared by the crawler, the index builder and the browser. No I/O.
+  - `tokenize`: how text becomes words (accents and case folded, split on anything that is not a letter or a digit).
+  - `robots`: a robots.txt reader written from RFC 9309, tested against the RFC's own examples.
+- `design/layout.html`: the picked layout (static prototype). Colors and wordmark are not final.
+
+## Rules the project keeps
+
+- Polite crawler: robots.txt is obeyed, one request per site every 5 seconds at most, and a site can ask to be removed.
+- Public bodies, universities and non-profits only (`gov.br`, `edu.br`, `org.br` and similar). No `com.br`, no
+  company sites, no people search.
+- Snippets never show e-mail addresses, phone numbers or CPF/CNPJ-shaped numbers.
+- Searches are never logged. This is not an API: there is no JSON endpoint and no bulk export.
+
+## Develop
+
+Node 26 and pnpm 10.
+
+```sh
+pnpm install
+pnpm check   # lint, typecheck, tests
+```
+
+## License
+
+MIT

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>searchbr · layout (picked 2026-12-26)</title>
+<style>
+  :root { --frame:#123029; --card:#141619; --ink:#f3f4f5; --dim:#a3a7ab; --faint:#6c7176; --mint:#63e6be; --green:#30d158; --cyan:#64d2ff; --yellow:#ffd60a; }
+  * { box-sizing:border-box } html, body { margin:0; height:100%; }
+  body { background:var(--frame); color:var(--ink); font:13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-font-smoothing:antialiased; display:grid; grid-template-columns:250px 1fr; height:100vh; padding:10px 10px 10px 0; overflow:hidden; position:relative; }
+  body::before { content:""; position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size:3px 3px; }
+  .mono { font-family:ui-monospace, "SF Mono", Menlo, monospace; }
+  /* liquid glass */
+  .glass { background:rgba(255,255,255,.075); backdrop-filter:blur(18px) saturate(1.8); -webkit-backdrop-filter:blur(18px) saturate(1.8); border:.5px solid rgba(255,255,255,.2); box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 1px rgba(255,255,255,.06), 0 10px 30px rgba(0,0,0,.35); }
+  .glass.hi { background:rgba(255,255,255,.17); }
+  .glass.dark { background:rgba(28,30,33,.55); }
+  .cap { border-radius:999px; }
+  /* sidebar */
+  .side { position:relative; padding:8px 12px; display:flex; flex-direction:column; gap:10px; }
+  .top { display:flex; align-items:center; gap:8px; height:28px; padding-left:4px; } .lights { display:flex; gap:8px; } .lights i { width:12px; height:12px; border-radius:50%; background:#ff5f57; } .lights i:nth-child(2) { background:#febc2e; } .lights i:nth-child(3) { background:#28c840; }
+  .top .ic { margin-left:auto; display:flex; gap:14px; color:rgba(255,255,255,.55); font-size:15px; }
+  .url { height:38px; display:flex; align-items:center; gap:6px; padding:0 14px; font-size:13px; white-space:nowrap; overflow:hidden; } .url span { color:rgba(255,255,255,.55); overflow:hidden; text-overflow:ellipsis; }
+  .pins { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } .pin { height:46px; border-radius:14px; display:grid; place-items:center; }
+  .pin svg { width:19px; height:19px; stroke:#fff; stroke-width:1.8; fill:none; opacity:.85; }
+  .lbl { font-size:11px; font-weight:600; color:rgba(255,255,255,.45); padding:8px 6px 0; display:flex; justify-content:space-between; }
+  .tab { display:flex; align-items:center; gap:10px; height:34px; padding:0 10px; border-radius:11px; white-space:nowrap; overflow:hidden; color:rgba(255,255,255,.85); }
+  .tab span:last-child { overflow:hidden; text-overflow:ellipsis; }
+  .fav { width:18px; height:18px; border-radius:5px; flex:none; display:grid; place-items:center; font-size:10px; font-weight:700; color:#fff; }
+  .newt { color:rgba(255,255,255,.45); padding:4px 10px; }
+  .robot { margin-top:auto; border-radius:16px; padding:11px 13px; }
+  .robot .b { height:4px; border-radius:2px; background:rgba(255,255,255,.12); margin-top:8px; overflow:hidden; } .robot .b i { display:block; height:100%; width:62%; background:var(--mint); border-radius:2px; }
+  .spaces { display:flex; justify-content:center; gap:10px; } .spaces .glass { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:11px; color:rgba(255,255,255,.7); box-shadow:inset 0 1px 0 rgba(255,255,255,.2); }
+  /* card */
+  .card { position:relative; background:var(--card); border-radius:14px; overflow:hidden; box-shadow:0 0 0 .5px rgba(0,0,0,.5), 0 8px 30px rgba(0,0,0,.3); }
+  .bar { height:7px; border-radius:4px; background:rgba(255,255,255,.1); overflow:hidden; } .bar i { display:block; height:100%; border-radius:4px; }
+  .d { color:var(--dim); } .kbd { font-size:11px; color:var(--dim); border:.5px solid rgba(255,255,255,.2); border-radius:5px; padding:0 5px; }
+  mark { background:rgba(255,214,10,.2); color:#fff3b0; border-radius:3px; padding:0 2px; }
+</style></head>
+<body>
+<aside class="side" id="side"></aside>
+<main class="card" id="card"></main>
+<script>
+const Q = "vestibular unicamp datas";
+const R = [
+  ["comvest.unicamp.br", "Vestibular Unicamp: calendário e inscrições", "Datas da 1ª e 2ª fase, período de inscrição, isenção da taxa e locais de prova.", "#2e7d5b", [82, 64, 47]],
+  ["unicamp.br", "Ingresso na graduação", "Formas de ingresso: vestibular, Enem-Unicamp, olimpíadas do conhecimento e vagas.", "#2e7d5b", [70, 71, 52]],
+  ["ufrj.br", "Acesso à graduação na UFRJ", "Sisu, transferência e calendário de matrículas dos novos alunos.", "#3867d6", [41, 58, 55]],
+  ["gov.br/mec", "Calendário do Enem e do Sisu", "Cronograma oficial: inscrições, aplicação das provas e resultado.", "#1351b4", [38, 80, 49]],
+  ["fuvest.br", "Fuvest: datas do vestibular", "Inscrições, 1ª fase, 2ª fase e divulgação das listas de aprovados.", "#b33939", [52, 44, 40]],
+];
+const C3 = ["var(--green)", "var(--cyan)", "var(--yellow)"];
+const s = +(new URLSearchParams(location.search).get("s") || 2);
+const fav = (u, c, z = 18) => `<span class="fav" style="background:${c};width:${z}px;height:${z}px;font-size:${z * .55}px;border-radius:${z * .28}px">${u[0].toUpperCase()}</span>`;
+const tri = (w) => `<span style="display:inline-flex;gap:2px;align-items:flex-end;height:14px">${w.map((p, i) => `<i style="width:4px;height:${Math.max(3, p / 100 * 14)}px;border-radius:1px;background:${C3[i]}"></i>`).join("")}</span>`;
+// sidebar: "Seu caminho hoje" (picked 2026-12-26)
+const side = document.getElementById("side");
+const LIGHTS = `<div class="lights" style="padding:6px 4px 10px"><i></i><i></i><i></i></div>`;
+const robotCard = `<div class="robot glass dark"><div style="display:flex;justify-content:space-between"><b style="font-weight:600">Robô lendo</b><span class="d">próxima em 5 s</span></div>
+  <div style="margin-top:3px">ufpr.br <span class="d">· <span class="mono">48.312</span> páginas</span></div><div class="b"><i></i></div></div>`;
+const newBtn = `<div class="glass cap" style="display:flex;align-items:center;gap:8px;padding:9px 14px;color:rgba(255,255,255,.8)"><span style="font-size:16px;line-height:1">+</span>Nova busca<span class="kbd" style="margin-left:auto">⌘T</span></div>`;
+// items of today: kind, letter, title, color, sub, on
+const ITEMS = [
+  ["busca", "s", "como funciona o sus", "#2b6b5b", "10:42", false],
+  ["pagina", "G", "SUS: como funciona", "#1351b4", "gov.br/saude", false],
+  ["busca", "s", Q, "#2b6b5b", "11:58", s === 2],
+  ["pagina", "C", "Vestibular Unicamp: calendário", "#2e7d5b", "comvest.unicamp.br", s === 3],
+  ["pagina", "G", "Calendário do Enem e do Sisu", "#1351b4", "gov.br/mec", false],
+];
+const lines = (n, w0 = 90) => Array.from({ length: n }, (_, i) => `<i style="display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin:5px 0;width:${w0 - ((i * 23) % 40)}%"></i>`).join("");
+
+{
+  // trilha: the sidebar is the path you walked today, searches with the pages that came out of them
+  document.body.style.gridTemplateColumns = "256px 1fr";
+  const node = ([k, l, t, c, sub, on]) => k === "busca"
+    ? `<div style="position:relative;margin:10px 0 2px"><span style="position:absolute;left:-21px;top:12px;width:11px;height:11px;border-radius:50%;background:${on ? "var(--mint)" : "var(--frame)"};border:2px solid ${on ? "var(--mint)" : "rgba(255,255,255,.45)"}"></span>
+        <div class="${on ? "glass hi" : "glass"} cap" style="display:flex;gap:8px;align-items:center;padding:7px 13px;${on ? "" : "background:rgba(255,255,255,.04);box-shadow:none"}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" opacity=".7"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t}</span><span class="mono d" style="font-size:11px">${sub}</span></div></div>`
+    : `<div style="position:relative;margin-left:18px"><span style="position:absolute;left:-39px;top:-6px;width:26px;height:22px;border-left:1.5px solid rgba(255,255,255,.22);border-bottom:1.5px solid rgba(255,255,255,.22);border-bottom-left-radius:9px"></span>
+        <div class="${on ? "glass hi" : ""}" style="display:flex;gap:9px;align-items:center;padding:6px 10px;border-radius:11px;color:rgba(255,255,255,.82);white-space:nowrap;overflow:hidden">${fav(l, c, 16)}<span style="overflow:hidden;text-overflow:ellipsis">${t}</span></div></div>`;
+  side.innerHTML = LIGHTS + `<div style="padding:0 4px"><b style="font-size:15px;font-weight:600">Seu caminho hoje</b><div class="d" style="font-size:11px">some à meia-noite</div></div>
+    <div style="position:relative;margin-left:22px;border-left:1.5px solid rgba(255,255,255,.22);padding-left:14px;margin-top:4px">${ITEMS.map(node).join("")}</div>
+    <div style="margin-top:6px">${newBtn}</div><div style="margin-top:auto">${robotCard}</div>`;
+}
+
+if (s === 1) {
+  // home: the live crawl feed runs behind the glass search bar
+  const pages = ["ufpr.br/graduacao", "ufpr.br/biblioteca/horarios", "sus.gov.br/vacinacao", "ibge.gov.br/cidades", "usp.br/jornal", "fiocruz.br/noticias", "inpe.br/queimadas", "camara.leg.br/propostas", "ufsc.br/calendario", "embrapa.br/cafe", "ufmg.br/restaurante", "stf.jus.br/pauta", "unb.br/editais", "ipea.gov.br/estudos", "ufba.br/extensao", "fapesp.br/bolsas", "inmet.gov.br/previsao", "ufrgs.br/museu"];
+  let feed = ""; for (let i = 0; i < 84; i++) { const p = pages[(i * 7) % pages.length]; feed += `<div style="display:flex;gap:14px"><span style="color:${i % 9 === 0 ? "var(--mint)" : "#3b4146"}">${String(12).padStart(2, "0")}:${String(9 - (i % 10)).padStart(2, "0")}:${String((i * 13) % 60).padStart(2, "0")}</span><span style="color:#4a5157">${p}</span><span style="color:#30363b">${(4 + (i * 37) % 60)} KB</span></div>`; }
+  card.innerHTML = `<div class="mono" style="position:absolute;inset:0;padding:30px 40px;columns:3;column-gap:40px;font-size:12px;line-height:2;opacity:.9">${feed}</div>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding-top:200px">
+      <div style="font-size:44px;font-weight:700;letter-spacing:-.04em;text-shadow:0 2px 30px rgba(0,0,0,.8)">search<span style="color:var(--mint)">br</span></div>
+      <div class="glass cap" style="margin-top:22px;width:640px;height:60px;display:flex;align-items:center;gap:14px;padding:0 24px;font-size:18px;background:rgba(20,22,25,.45)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" opacity=".7"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg><span style="color:rgba(255,255,255,.5)">Pesquise na web brasileira</span><span class="kbd" style="margin-left:auto">⌘K</span></div>
+      <div style="display:flex;gap:8px;margin-top:16px">${["vestibular unicamp datas", "como funciona o sus", "previsão do tempo inmet", "normas abnt tcc"].map((c) => `<span class="glass cap" style="padding:7px 14px;background:rgba(20,22,25,.45)">${c}</span>`).join("")}</div>
+    </div>
+    <div class="glass cap" style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 20px;white-space:nowrap;background:rgba(20,22,25,.5)">Atrás do vidro: o robô lendo a web agora · <span class="mono">48.312</span> páginas de <span class="mono">1.204</span> sites · nenhuma busca sai do seu Mac</div>`;
+} else if (s === 2) {
+  card.innerHTML = `<div style="padding:92px 56px 0">
+      <div class="d" style="margin-bottom:22px">Seu navegador respondeu sozinho · leu <span class="mono" style="color:var(--mint)">61 KB</span> em <span class="mono" style="color:var(--mint)">9</span> pedidos · nenhum servidor viu esta busca</div>
+      ${R.map(([u, t, sn, c, w], i) => `<div style="position:relative;max-width:680px;margin-bottom:26px">
+        <div style="display:flex;gap:9px;align-items:center" class="d">${fav(u, c)}${u}</div>
+        <div style="font-size:19px;color:#8ab4f8;margin:3px 0 2px">${t}</div><div style="color:#bfc3c7">${sn}</div>
+        <span class="${i ? "" : "glass hi"} cap" style="position:absolute;right:0;top:0;display:flex;gap:8px;align-items:center;padding:4px 11px;font-size:12px;${i ? "border:.5px solid rgba(255,255,255,.14);color:var(--dim)" : ""}">${tri(w)} Por que aqui?</span></div>`).join("")}
+    </div>
+    <div class="glass cap" style="position:absolute;top:18px;left:50%;transform:translateX(-50%);width:600px;height:48px;display:flex;align-items:center;gap:12px;padding:0 20px;font-size:15px;background:rgba(30,32,35,.5)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" opacity=".7"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>${Q}<span class="kbd" style="margin-left:auto">⌘K</span></div>
+    <div class="glass" style="position:absolute;left:452px;top:168px;width:380px;border-radius:24px;padding:20px 22px;background:rgba(40,43,47,.42)">
+      <div style="position:absolute;top:-7px;right:60px;width:14px;height:14px;transform:rotate(45deg);background:rgba(70,73,77,.9);border-left:.5px solid rgba(255,255,255,.25);border-top:.5px solid rgba(255,255,255,.25)"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px;font-weight:600">Por que em 1º?</b>
+        <span class="glass cap" style="display:inline-flex;padding:2px;gap:2px;box-shadow:none"><span class="glass hi cap" style="padding:3px 11px;font-size:12px">Motivo</span><span style="padding:3px 11px;font-size:12px" class="d">O que foi lido</span></span></div>
+      ${[["Suas palavras", "“vestibular” e “unicamp” no título, “datas” 4 vezes", 82], ["Links para ela", "312 sites brasileiros apontam para cá", 64], ["Sentido", "perto de “calendário de provas”", 47]].map(([n, dd, p], i) => `<div style="margin-top:16px"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-weight:500">${n}</span><span class="mono d">${p}%</span></div><div class="bar"><i style="width:${p}%;background:${C3[i]}"></i></div><div class="d" style="font-size:12px;margin-top:5px">${dd}</div></div>`).join("")}
+      <div style="display:flex;gap:8px;margin-top:20px"><span class="cap" style="padding:7px 16px;background:var(--mint);color:#06281e;font-weight:600">Abrir em aba</span><span class="glass cap" style="padding:7px 16px">Mexer nos pesos</span></div></div>
+    <div class="glass cap" style="position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;background:rgba(30,32,35,.5)">${["Tudo", "Universidades", "Governo", "Saúde"].map((f, i) => `<span class="${i ? "" : "glass hi"} cap" style="padding:7px 16px;${i ? "color:var(--dim)" : "box-shadow:inset 0 1px 0 rgba(255,255,255,.3)"}">${f}</span>`).join("")}</div>`;
+} else {
+  // an opened page, with the ⌘T command bar floating over it
+  card.innerHTML = `<div style="height:100%;background:#17191c">
+      <div style="height:64px;display:flex;align-items:center;gap:14px;padding:0 48px;background:#1d4d3d"><span class="fav" style="background:#fff;color:#1d4d3d;width:30px;height:30px;font-size:16px">C</span><b style="font-size:16px">Comissão do vestibular</b><span style="margin-left:auto;display:flex;gap:26px;color:rgba(255,255,255,.7)"><span>Inscrições</span><span>Provas</span><span>Resultados</span><span>Contato</span></span></div>
+      <div style="padding:46px 48px;max-width:780px;font-size:15px;line-height:1.7;color:#c9cdd1">
+        <div style="font-size:30px;font-weight:700;color:#fff;line-height:1.2;margin-bottom:18px">Vestibular 2027: calendário e inscrições</div>
+        <p>Texto de exemplo da página aberta em aba. As <mark>datas</mark> de inscrição, isenção da taxa e as duas fases da prova aparecem aqui, com os locais em cada cidade.</p>
+        <p>Primeira fase: prova de conhecimentos gerais. Segunda fase: provas por área, com redação no primeiro dia.</p>
+        <p>Pedidos de isenção, atendimento especial e nome social são feitos no próprio formulário de inscrição.</p>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px">${["Inscrições", "1ª fase", "2ª fase"].map((x) => `<div style="background:#202327;border-radius:12px;padding:16px"><div class="d" style="font-size:12px">${x}</div><div style="font-size:18px;font-weight:600;color:#fff;margin-top:4px">em breve</div></div>`).join("")}</div>
+      </div></div>
+    <div style="position:absolute;inset:0;background:rgba(0,0,0,.18)"></div>
+    <div class="glass" style="position:absolute;left:50%;top:96px;transform:translateX(-50%);width:700px;border-radius:26px;background:rgba(36,38,42,.48);overflow:hidden">
+      <div style="display:flex;align-items:center;gap:14px;padding:18px 22px;font-size:20px;border-bottom:.5px solid rgba(255,255,255,.12)">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" opacity=".7"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>vestibular unicamp<span style="width:2px;height:24px;background:var(--mint);margin-left:-10px"></span></div>
+      <div style="padding:8px">
+        <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,.45);padding:8px 12px 4px">Web brasileira</div>
+        ${R.slice(0, 4).map(([u, t, , c, w], i) => `<div class="${i ? "" : "glass hi"}" style="display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:14px;${i ? "" : "box-shadow:inset 0 1px 0 rgba(255,255,255,.25)"}">${fav(u, c, 24)}<div style="flex:1"><div>${t}</div><div class="d" style="font-size:12px">${u}</div></div>${tri(w)}<span class="d" style="font-size:12px;width:70px;text-align:right">${i ? "" : "↵ abrir"}</span></div>`).join("")}
+        <div style="font-size:11px;font-weight:600;color:rgba(255,255,255,.45);padding:12px 12px 4px">Abas de hoje</div>
+        <div style="display:flex;gap:12px;align-items:center;padding:9px 12px">${fav("G", "#1351b4", 24)}<div style="flex:1">Calendário do Enem e do Sisu</div><span class="d" style="font-size:12px">ir para aba</span></div>
+      </div>
+      <div style="display:flex;gap:16px;padding:10px 22px;border-top:.5px solid rgba(255,255,255,.12);font-size:12px" class="d"><span>${tri([82, 64, 47])} palavras · links · sentido</span><span style="margin-left:auto"><span class="kbd">⌘↵</span> por que aqui?</span></div>
+    </div>`;
+}
+</script></body></html>
