@@ -167,6 +167,12 @@ export class Crawler {
     const f = this.o.frontier;
     const item = f.nextUrl(host);
     if (!item) return;
+    // The allowlist can get stricter between runs: URLs queued under an older list are dropped, not fetched.
+    if (!this.o.isHostAllowed(host)) {
+      f.setStatus(item.url, 'skipped', 'host no longer allowed');
+      this.emit({ type: 'skipped', url: item.url, host, reason: 'allowlist' });
+      return;
+    }
     const origin = new URL(item.url).origin;
     if (!(await this.ensureRobots(host, origin))) return;
 

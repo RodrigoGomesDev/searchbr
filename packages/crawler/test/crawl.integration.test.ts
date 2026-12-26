@@ -218,6 +218,22 @@ describe('crawl against a fake web', () => {
     for (let i = 1; i < log.length; i++) expect(log[i]!.at - log[i - 1]!.at).toBeGreaterThanOrEqual(delay - 5);
   }, 20_000);
 
+  it('drops queued URLs whose host the allowlist no longer accepts', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'searchbr-stricter-'));
+    const { WarcWriter } = await import('../src/warc.ts');
+    const frontier = new Frontier(join(dir, 'f.sqlite'));
+    frontier.add('https://pje.trt9.jus.br/consulta', 'pje.trt9.jus.br', 0, null); // queued by an older, looser list
+    const crawler = new Crawler({
+      frontier,
+      warc: new WarcWriter(join(dir, 'warc')),
+      isHostAllowed: makeAllowlist(),
+      budget: 10,
+      fetch: () => Promise.reject(new Error('must not fetch')),
+    });
+    expect(await crawler.run()).toEqual({ stored: 0, reason: 'done' });
+    expect((frontier.db.prepare('SELECT status FROM frontier').get() as { status: string }).status).toBe('skipped');
+  });
+
   it('stops when free disk is low', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'searchbr-disk-'));
     const { WarcWriter } = await import('../src/warc.ts');
