@@ -1,0 +1,55 @@
+# Judged queries for the world index, in Portuguese and English (written 2026-12-27, before any world index was built
+# or any of its results seen). Same columns as queries.tsv. Run: eval --idx dist/idx-world --queries eval/world.tsv
+mdn web docs	nav	developer.mozilla.org
+rust book	nav	doc.rust-lang.org/book
+python documentation	nav	docs.python.org
+nasa	nav	nasa.gov
+world health organization	nav	who.int
+britannica	nav	britannica.com
+tudo gostoso	nav	tudogostoso.com.br
+wikihow	nav	wikihow.com
+postgresql	nav	postgresql.org
+kubernetes	nav	kubernetes.io
+etymonline	nav	etymonline.com
+project gutenberg	nav	gutenberg.org
+drauzio varella	nav	drauziovarella.uol.com.br
+ifixit	nav	ifixit.com
+arch wiki	nav	wiki.archlinux.org
+agência brasil	nav	agenciabrasil.ebc.com.br
+khan academy	nav	khanacademy.org
+stardew valley wiki	nav	stardewvalleywiki.com
+sintomas da dengue	info	drauziovarella.uol.com.br,tuasaude.com,minhavida.com.br,msdmanuals.com,who.int,paho.org,www.gov.br/saude,pt.wikipedia.org/wiki/Dengue
+como fazer pão caseiro	info	tudogostoso.com.br,panelinha.com.br,cybercook.com.br,pt.wikihow.com
+receita de brigadeiro	info	tudogostoso.com.br,panelinha.com.br,cybercook.com.br,pt.wikihow.com,pt.wikipedia.org/wiki/Brigadeiro
+o que é fotossíntese	info	brasilescola.uol.com.br,mundoeducacao.uol.com.br,todamateria.com.br,infoescola.com,sobiologia.com.br,significados.com.br,pt.wikipedia.org/wiki/Fotossíntese,pt.khanacademy.org
+revolução francesa	info	brasilescola.uol.com.br,mundoeducacao.uol.com.br,todamateria.com.br,infoescola.com,sobiologia.com.br,significados.com.br,pt.wikipedia.org,britannica.com
+como cuidar de orquídeas	info	pt.wikihow.com,pt.wikipedia.org
+teorema de pitágoras	info	brasilescola.uol.com.br,mundoeducacao.uol.com.br,todamateria.com.br,infoescola.com,sobiologia.com.br,significados.com.br,pt.wikipedia.org,pt.khanacademy.org
+o que é um buraco negro	info	science.nasa.gov,nasa.gov,space.com,brasilescola.uol.com.br,mundoeducacao.uol.com.br,todamateria.com.br,infoescola.com,sobiologia.com.br,significados.com.br,pt.wikipedia.org,nationalgeographicbrasil.com
+pressão alta o que fazer	info	drauziovarella.uol.com.br,tuasaude.com,minhavida.com.br,msdmanuals.com,who.int,paho.org,www.gov.br/saude
+como gerar chave ssh	info	git-scm.com,wiki.archlinux.org,help.ubuntu.com,wiki.debian.org
+qual a capital da austrália	info	pt.wikipedia.org,brasilescola.uol.com.br,mundoeducacao.uol.com.br,todamateria.com.br,infoescola.com,sobiologia.com.br,significados.com.br,britannica.com
+quem foi santos dumont	info	pt.wikipedia.org,brasilescola.uol.com.br,mundoeducacao.uol.com.br,todamateria.com.br,infoescola.com,sobiologia.com.br,significados.com.br,britannica.com
+how to center a div	info	developer.mozilla.org,css-tricks.com,web.dev
+python list comprehension	info	docs.python.org,realpython.com
+rust ownership	info	doc.rust-lang.org,en.wikipedia.org
+javascript promises	info	developer.mozilla.org,javascript.info,web.dev
+how to make sourdough bread	info	seriouseats.com,bbcgoodfood.com,thespruceeats.com,wikihow.com
+how do vaccines work	info	who.int,cdc.gov,nih.gov,medlineplus.gov,mayoclinic.org,nhs.uk,my.clevelandclinic.org,healthline.com,msdmanuals.com,en.wikipedia.org
+black hole	info	science.nasa.gov,nasa.gov,en.wikipedia.org,space.com,britannica.com
+symptoms of diabetes	info	who.int,cdc.gov,nih.gov,medlineplus.gov,mayoclinic.org,nhs.uk,my.clevelandclinic.org,healthline.com,msdmanuals.com
+how to fix a leaking faucet	info	ifixit.com,wikihow.com,thespruce.com,instructables.com
+meaning of serendipity	info	merriam-webster.com,dictionary.cambridge.org,etymonline.com
+french revolution	info	britannica.com,worldhistory.org,history.com,en.wikipedia.org
+photosynthesis	info	britannica.com,en.wikipedia.org,nationalgeographic.com,sciencedaily.com
+docker compose volumes	info	docs.docker.com
+sqlite full text search	info	sqlite.org
+how to train a puppy	info	akc.org,petmd.com,wikihow.com,thesprucepets.com
+what is inflation	info	investopedia.com,imf.org,britannica.com,en.wikipedia.org
+who was ada lovelace	info	en.wikipedia.org,britannica.com
+how to tie a tie	info	wikihow.com
+git rebase	info	git-scm.com
+nginx reverse proxy	info	nginx.org
+pandas merge dataframe	info	pandas.pydata.org
+kubernetes ingress	info	kubernetes.io
+mars rover	info	science.nasa.gov,nasa.gov,space.com,en.wikipedia.org

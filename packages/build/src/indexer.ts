@@ -1,6 +1,6 @@
 /**
  * Builds the index files from pages given in URL order (host, then path), so pages of one site get neighbouring
- * numbers. Everything is kept in memory: at 50k pages the postings are a few hundred MB.
+ * numbers. Everything is kept in memory, the postings in compact blocks (postings.ts).
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -33,7 +33,9 @@ import {
 } from '@searchbr/core';
 import { LinkGraph, type LinkData } from './linkgraph.ts';
 import type { PageLink } from './links.ts';
+import { own } from './own.ts';
 import { findPII, stripPII } from './pii.ts';
+import { PostingLog, packCounts, unpackCounts, type WordPostings } from './postings.ts';
 import { chooseSnippets } from './snippets.ts';
 import type { PageText } from './text.ts';
 
@@ -70,7 +72,8 @@ export interface BuilderOptions {
 }
 
 export class IndexBuilder {
-  private readonly postings = new Map<string, number[]>(); // flat: doc, tfTitle, tfHeadings, tfBody
+  private readonly words = new Map<string, number>(); // word -> its number in the log
+  private readonly log = new PostingLog();
   private readonly lengths: Record<Field, number>[] = [];
   private readonly snippets: Uint8Array[] = [];
   private readonly sites = new Set<string>();
@@ -114,10 +117,11 @@ export class IndexBuilder {
       }
     });
     for (const [term, c] of counts) {
-      let list = this.postings.get(term);
-      if (!list) this.postings.set(term, (list = []));
-      list.push(doc, c[0], c[1], c[2]);
+      let word = this.words.get(term);
+      if (word === undefined) this.words.set(own(term), (word = this.words.size));
+      this.log.add(word, packCounts(c[0], c[1], c[2]));
     }
+    this.log.endPage();
     this.lengths.push(length);
     const title = fields.title.trim() || url;
     const snippets = chooseSnippets(fields.body, fields.title);
@@ -133,7 +137,7 @@ export class IndexBuilder {
     return doc;
   }
 
-  /** `redirects` maps a URL that redirected to where it went (from the crawl), so links to it still count. */
+  /** Writes the index, once. `redirects` maps a URL that redirected to where it went (from the crawl), so links to it still count. */
   write(outDir: string, redirects: ReadonlyMap<string, string> = new Map()): BuildStats {
     mkdirSync(outDir, { recursive: true });
     const docs = this.lengths.length;
@@ -159,7 +163,9 @@ export class IndexBuilder {
     });
 
     // post.bin, terms.bin, lex.bin: page words and anchor words merged per term, in doc order.
-    const terms = [...new Set([...this.postings.keys(), ...links.anchors.keys()])].sort();
+    const terms = [...new Set([...this.words.keys(), ...links.anchors.keys()])].sort();
+    const postingsOf = this.log.byWord();
+    const none: WordPostings = { docs: new Uint32Array(0), counts: new Uint32Array(0) };
     const post = new ByteWriter(1 << 22);
     writeHeader(post);
     const termsBin = new ByteWriter(1 << 20);
@@ -175,7 +181,8 @@ export class IndexBuilder {
       block = [];
     };
     for (const term of terms) {
-      const flat = this.postings.get(term) ?? [];
+      const word = this.words.get(term);
+      const inPages = word === undefined ? none : postingsOf(word);
       const anchor = links.anchors.get(term);
       const anchorDocs = anchor ? [...anchor.keys()].sort((a, b) => a - b) : [];
       const list: Posting[] = [];
@@ -184,11 +191,11 @@ export class IndexBuilder {
         list.push({ doc, tf, wtf: weightedTf(tf, this.lengths[doc]!, avg, this.bm25) });
       };
       let a = 0;
-      for (let i = 0; i < flat.length; i += 4) {
-        const doc = flat[i]!;
+      for (let i = 0; i < inPages.docs.length; i++) {
+        const doc = inPages.docs[i]!;
         while (a < anchorDocs.length && anchorDocs[a]! < doc) push(anchorDocs[a++]!, 0, 0, 0);
         if (anchorDocs[a] === doc) a++;
-        push(doc, flat[i + 1]!, flat[i + 2]!, flat[i + 3]!);
+        push(doc, ...unpackCounts(inPages.counts[i]!));
       }
       while (a < anchorDocs.length) push(anchorDocs[a++]!, 0, 0, 0);
       const bytes = encodePostings(list);

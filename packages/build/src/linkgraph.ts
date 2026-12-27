@@ -8,6 +8,7 @@
 import { STOPWORDS, tokenize } from '@searchbr/core';
 import { siteOf } from '@searchbr/crawler';
 import type { PageLink } from './links.ts';
+import { own } from './own.ts';
 
 /** Words that say nothing about the page they point to. */
 export const ANCHOR_NOISE = new Set([
@@ -134,7 +135,7 @@ export class LinkGraph {
       if (link.text && this.site(new URL(link.url).hostname) !== site) {
         this.anchorTo.push(target);
         this.anchorSite.push(site);
-        this.anchorText.push(link.text);
+        this.anchorText.push(own(link.text));
       }
     }
   }

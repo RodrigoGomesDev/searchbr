@@ -20,7 +20,7 @@
     "typecheck": "tsc -p . && tsc -p packages/core && tsc -p packages/crawler && tsc -p packages/build && tsc -p apps/web",
     "web:dev": "pnpm --filter @searchbr/web dev",
     "web:build": "pnpm --filter @searchbr/web build",
-    "index:build": "node --max-old-space-size=3072 packages/build/src/cli.ts build",
+    "index:build": "node --max-old-space-size=7168 packages/build/src/cli.ts build",
     "eval": "node packages/build/src/cli.ts eval",
     "query": "node packages/build/src/cli.ts query",
     "crawl": "node packages/crawler/src/cli.ts crawl",
