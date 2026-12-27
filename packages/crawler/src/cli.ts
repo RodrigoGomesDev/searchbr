@@ -2,6 +2,7 @@
 /**
  * searchbr-crawl crawl --seeds seeds/br.txt --budget 5000 [--data ~/.cache/searchbr] [--hosts 64]
  * searchbr-crawl stats [--data ~/.cache/searchbr]
+ * searchbr-crawl crawl --world seeds/world.txt --data ~/.cache/searchbr-world --budget 150000 [--host-cap 800]
  *
  * Ctrl-C stops cleanly: requests in flight finish, the frontier is saved, and the next run continues from there.
  */
@@ -13,6 +14,7 @@ import { parseArgs } from 'node:util';
 import { makeAllowlist, siteOf } from './allowlist.ts';
 import { Crawler, type CrawlEvent } from './crawler.ts';
 import { Frontier } from './frontier.ts';
+import { worthReading } from './url.ts';
 import { WarcWriter } from './warc.ts';
 
 const { positionals, values } = parseArgs({
@@ -24,6 +26,8 @@ const { positionals, values } = parseArgs({
     data: { type: 'string', default: join(homedir(), '.cache', 'searchbr') },
     hosts: { type: 'string', default: '64' },
     'min-free-gb': { type: 'string', default: '15' },
+    world: { type: 'string' },
+    'host-cap': { type: 'string', default: '2000' },
   },
 });
 
@@ -34,7 +38,7 @@ const readList = (path: string) =>
     .filter(Boolean);
 
 const dataDir = resolve(values.data);
-const frontier = new Frontier(join(dataDir, 'frontier.sqlite'), { domainOf: (host) => siteOf(host) });
+const frontier = new Frontier(join(dataDir, 'frontier.sqlite'), { domainOf: (host) => siteOf(host), pagesCap: Number(values['host-cap']) });
 const command = positionals[0] ?? 'crawl';
 
 function fmtBytes(n: number): string {
@@ -48,7 +52,9 @@ if (command === 'stats') {
 } else if (command === 'crawl') {
   const blockedPath = values.blocked ?? 'seeds/blocked.txt';
   const blocked = existsSync(blockedPath) ? readList(blockedPath) : [];
-  const isHostAllowed = makeAllowlist({ blocked });
+  // A world crawl stays on the hand-picked hosts of its list.
+  const world = values.world ? readList(values.world) : null;
+  const isHostAllowed = makeAllowlist(world ? { blocked, curated: world.map((u) => new URL(u).hostname), publicBr: false } : { blocked });
   const controller = new AbortController();
   let interrupts = 0;
   process.on('SIGINT', () => {
@@ -65,6 +71,7 @@ if (command === 'stats') {
     frontier,
     warc: new WarcWriter(join(dataDir, 'warc')),
     isHostAllowed,
+    ...(world ? { wantsUrl: worthReading } : {}),
     budget: Number(values.budget),
     maxParallelHosts: Number(values.hosts),
     minFreeBytes: Number(values['min-free-gb']) * 1024 ** 3,
@@ -80,7 +87,8 @@ if (command === 'stats') {
       if (e.type === 'backoff') console.log(`backoff ${e.host} (${e.status}) for ${Math.round(e.untilMs / 1000)} s`);
     },
   });
-  if (values.seeds) console.log(`seeded ${crawler.seed(readList(values.seeds))} new URLs`);
+  const seeds = world ?? (values.seeds ? readList(values.seeds) : null);
+  if (seeds) console.log(`seeded ${crawler.seed(seeds)} new URLs`);
 
   const report = () => {
     const minutes = (Date.now() - started) / 60000;

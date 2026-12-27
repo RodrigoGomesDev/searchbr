@@ -11,6 +11,19 @@ the words other sites use when they link to it, and a link rank (PageRank). Mean
 - On a Mac: `sh apps/mac/build.sh` builds `searchbr.app` with the index inside and installs it in `~/Applications`.
   The app works with no internet connection.
 
+## Beyond Brazil: the world index
+
+The same engine can also answer about the rest of the world, on your own machine. It adds a hand-picked list of
+public reading matter in Portuguese and English (`seeds/world.txt`: reference, science, health, news, technical
+documentation and the like) and the intros of Wikipedia's main articles, asked through its public API. It is a
+slice of the web, not all of it. This index is built and used locally; the public page above stays Brazilian.
+
+```sh
+node packages/crawler/src/cli.ts crawl --world seeds/world.txt --data ~/.cache/searchbr-world --budget 150000 --host-cap 1200
+node packages/crawler/src/wikipedia.ts        # intros, into ~/.cache/searchbr-world
+pnpm index:build --data ~/.cache/searchbr --data ~/.cache/searchbr-world --world seeds/world.txt --out dist/idx-world
+```
+
 ## What is in here so far
 
 - `packages/core`: the parts shared by the crawler, the index builder and the browser. No I/O.
@@ -52,8 +65,8 @@ the words other sites use when they link to it, and a link rank (PageRank). Mean
 ## Rules the project keeps
 
 - Polite crawler: robots.txt is obeyed, one request per site every 5 seconds at most, and a site can ask to be removed.
-- Public bodies, universities and non-profits only (`gov.br`, `edu.br`, `org.br` and similar). No `com.br`, no
-  company sites, no people search.
+- The published index holds public bodies, universities and non-profits only (`gov.br`, `edu.br`, `org.br` and
+  similar). The local world index adds only the hosts written in `seeds/world.txt`. Neither does people search.
 - Snippets never show e-mail addresses, phone numbers or CPF/CNPJ-shaped numbers.
 - Searches are never logged. This is not an API: there is no JSON endpoint and no bulk export.
 

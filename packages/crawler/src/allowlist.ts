@@ -41,16 +41,25 @@ export interface AllowlistOptions {
   blocked?: readonly string[];
   /** Extra hosts for tests or a curated blog list. */
   extra?: readonly string[];
+  /** Hand-picked hosts from anywhere in the world (seeds/world.txt): that host only, with or without "www.". */
+  curated?: readonly string[];
+  /** false leaves only the curated hosts, which is what the world crawl uses. */
+  publicBr?: boolean;
 }
+
+const withoutWww = (host: string) => host.replace(/^www\./, '');
 
 export function makeAllowlist(options: AllowlistOptions = {}): (host: string) => boolean {
   const blocked = options.blocked ?? [];
   const allowed = [...PUBLIC_SUFFIXES, ...INSTITUTIONS, ...(options.extra ?? [])];
+  const curated = new Set((options.curated ?? []).map(withoutWww));
   return (rawHost: string) => {
     const host = rawHost.toLowerCase().replace(/\.$/, '');
     if (!/^[a-z0-9.-]+$/.test(host)) return false; // IDNs arrive punycoded; anything else is not a hostname
-    if (BLOCKED_SUFFIXES.some((s) => endsOnDot(host, s))) return false;
     if (blocked.some((s) => endsOnDot(host, s))) return false;
+    if (curated.has(withoutWww(host))) return true;
+    if (options.publicBr === false) return false;
+    if (BLOCKED_SUFFIXES.some((s) => endsOnDot(host, s))) return false;
     if ((PUBLIC_SUFFIXES as readonly string[]).includes(host)) return false; // the bare suffix is not a site
     const suffix = allowed.find((s) => endsOnDot(host, s));
     if (!suffix) return false;
@@ -75,6 +84,8 @@ export function siteOf(rawHost: string, extra: readonly string[] = []): string {
   if (institution) return institution;
   const labels = host.split('.');
   const suffix = PUBLIC_SUFFIXES.find((s) => host.endsWith(`.${s}`));
-  const keep = suffix ? suffix.split('.').length + 1 : 3;
+  // Outside Brazil the site is the last two labels ("nasa.gov"), or three under "co.uk" and the like.
+  const threeLabels = host.endsWith('.br') || /\.(ac|co|com|edu|gov|net|org)\.[a-z]{2}$/.test(host);
+  const keep = suffix ? suffix.split('.').length + 1 : threeLabels ? 3 : 2;
   return labels.slice(-keep).join('.');
 }

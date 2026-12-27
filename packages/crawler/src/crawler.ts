@@ -27,6 +27,8 @@ export interface CrawlerOptions {
   frontier: Frontier;
   warc: WarcWriter;
   isHostAllowed: (host: string) => boolean;
+  /** Which links are worth queueing (all of them by default). Seeds are not filtered. */
+  wantsUrl?: (url: string) => boolean;
   /** Pages to store in this run before stopping. */
   budget: number;
   perHostDelayMs?: number;
@@ -55,6 +57,7 @@ export class Crawler {
 
   constructor(options: CrawlerOptions) {
     this.o = {
+      wantsUrl: () => true,
       perHostDelayMs: 5000,
       maxParallelHosts: 64,
       timeoutMs: 20_000,
@@ -218,7 +221,7 @@ export class Crawler {
               const url = normalizeUrl(href, base);
               if (!url || url === item.url) continue;
               const targetHost = new URL(url).hostname;
-              if (!this.o.isHostAllowed(targetHost)) continue;
+              if (!this.o.isHostAllowed(targetHost) || !this.o.wantsUrl(url)) continue;
               targets.add(url);
               if (item.depth + 1 <= this.o.maxDepth) f.add(url, targetHost, item.depth + 1, item.url);
             }

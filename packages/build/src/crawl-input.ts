@@ -11,12 +11,18 @@ export interface CrawledPage {
   links: PageLink[];
 }
 
+const all = (paths: string | readonly string[]) => (typeof paths === 'string' ? [paths] : paths);
+
 /** URL -> where it redirected, as recorded by the crawler. */
-export function readRedirects(frontierPath: string): Map<string, string> {
-  const db = new DatabaseSync(frontierPath, { readOnly: true });
-  const rows = db.prepare("SELECT url, note FROM frontier WHERE status = 'redirect' AND note IS NOT NULL").all() as { url: string; note: string }[];
-  db.close();
-  return new Map(rows.map((r) => [r.url, r.note]));
+export function readRedirects(frontierPaths: string | readonly string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const path of all(frontierPaths)) {
+    const db = new DatabaseSync(path, { readOnly: true });
+    const rows = db.prepare("SELECT url, note FROM frontier WHERE status = 'redirect' AND note IS NOT NULL").all() as { url: string; note: string }[];
+    db.close();
+    for (const r of rows) out.set(r.url, r.note);
+  }
+  return out;
 }
 
 export interface InputStats {
@@ -32,15 +38,27 @@ function urlKey(url: string): string {
   return `${u.hostname}\u0000${u.pathname}${u.search}\u0000${u.protocol}`;
 }
 
-export function* crawledPages(frontierPath: string, options: { limit?: number; blocked?: readonly string[] } = {}): Generator<CrawledPage, InputStats> {
-  const db = new DatabaseSync(frontierPath, { readOnly: true });
-  const rows = db
-    .prepare('SELECT url, sha256, warc_file, warc_offset, warc_length FROM fetches WHERE http_status = 200')
-    .all() as { url: string; sha256: string; warc_file: string; warc_offset: number; warc_length: number }[];
-  db.close();
+interface FetchRow {
+  url: string;
+  sha256: string;
+  warc_file: string;
+  warc_offset: number;
+  warc_length: number;
+}
+
+export function* crawledPages(
+  frontierPaths: string | readonly string[],
+  options: { limit?: number; blocked?: readonly string[]; curated?: readonly string[] } = {},
+): Generator<CrawledPage, InputStats> {
+  const rows: FetchRow[] = [];
+  for (const path of all(frontierPaths)) {
+    const db = new DatabaseSync(path, { readOnly: true });
+    for (const row of db.prepare('SELECT url, sha256, warc_file, warc_offset, warc_length FROM fetches WHERE http_status = 200').iterate()) rows.push(row as unknown as FetchRow);
+    db.close();
+  }
   rows.sort((a, b) => (urlKey(a.url) < urlKey(b.url) ? -1 : urlKey(a.url) > urlKey(b.url) ? 1 : 0));
 
-  const allowed = makeAllowlist({ blocked: options.blocked ?? [] });
+  const allowed = makeAllowlist({ blocked: options.blocked ?? [], curated: options.curated ?? [] });
   const seen = new Set<string>();
   const seenUrl = new Set<string>();
   const stats: InputStats = { stored: rows.length, duplicates: 0, outOfAllowlist: 0, empty: 0 };

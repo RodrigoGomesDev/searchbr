@@ -128,3 +128,12 @@ broad and shallow (4,081 sites, about 11 pages each), so only 40,025 links go be
 have any link from another site; a deeper crawl should make links count for more. Cost: one more number per posting
 (post.bin 80 -> 93 MB) and 47 KB of ranks read once. Index format is now v2.
 
+
+## 12. A world index, hand-picked and local (2026-12-27)
+
+To answer beyond Brazil, the crawl takes a second list (`seeds/world.txt`) and the intros of Wikipedia's main
+articles (the English "vital articles", their Portuguese versions and each day's most read). It is a list and not
+an open crawl because one laptop cannot hold the web, and an open crawl fills up with shops, spam and pages about
+people. Company sites are allowed only as the single host written in the list; other languages, query strings and
+account or author pages are not followed. The index stays on this machine: publishing downloadable sentences from
+news and company sites is a different thing from doing it with public bodies' pages.

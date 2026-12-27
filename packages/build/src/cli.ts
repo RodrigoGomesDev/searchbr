@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /**
  * searchbr-build build [--data ~/.cache/searchbr] [--out dist/idx] [--limit N] [--anchor 2] [--same-site 1]
+ * searchbr-build build --data ~/.cache/searchbr --data ~/.cache/searchbr-world --world seeds/world.txt --out dist/idx-world
  * searchbr-build query "vestibular unicamp" [--idx dist/idx] [--explain] [--links 0.3]
  * searchbr-build eval [--idx dist/idx] [--queries eval/queries.tsv] [--verbose] [--links 0.3]
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { DEFAULT_BM25, SearchIndex } from '@searchbr/core';
+import { readIntros } from '@searchbr/crawler';
 import { crawledPages, readRedirects, type InputStats } from './crawl-input.ts';
 import { writeCrawlSummary } from './crawl-summary.ts';
 import { firstRelevant, isFrontPage, isRelevant, parseJudged, summarize } from './eval.ts';
@@ -19,7 +21,8 @@ import { IndexBuilder } from './indexer.ts';
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
-    data: { type: 'string', default: join(homedir(), '.cache', 'searchbr') },
+    data: { type: 'string', multiple: true, default: [join(homedir(), '.cache', 'searchbr')] },
+    world: { type: 'string' },
     out: { type: 'string', default: 'dist/idx' },
     idx: { type: 'string', default: 'dist/idx' },
     limit: { type: 'string' },
@@ -39,14 +42,15 @@ const command = positionals[0];
 
 if (command === 'build') {
   const started = Date.now();
-  const blocked = existsSync(values.blocked)
-    ? readFileSync(values.blocked, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean)
-    : [];
+  const readList = (path: string) => readFileSync(path, 'utf8').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
+  const blocked = existsSync(values.blocked) ? readList(values.blocked) : [];
+  const curated = values.world ? readList(values.world).map((u) => new URL(u).hostname) : [];
+  const dirs = values.data.map((d) => resolve(d));
   const bm25 = values.anchor !== undefined ? { ...DEFAULT_BM25, boosts: { ...DEFAULT_BM25.boosts, anchor: Number(values.anchor) } } : DEFAULT_BM25;
   const builder = new IndexBuilder({ bm25, ...(values['same-site'] !== undefined ? { sameSiteWeight: Number(values['same-site']) } : {}) });
   const indexed = new Set<string>();
-  const frontierPath = join(resolve(values.data), 'frontier.sqlite');
-  const pages = crawledPages(frontierPath, { blocked, ...(values.limit ? { limit: Number(values.limit) } : {}) });
+  const frontiers = dirs.map((d) => join(d, 'frontier.sqlite')).filter((f) => existsSync(f));
+  const pages = crawledPages(frontiers, { blocked, curated, ...(values.limit ? { limit: Number(values.limit) } : {}) });
   let step = pages.next();
   while (!step.done) {
     const doc = builder.add(step.value.url, step.value.text, step.value.links);
@@ -55,8 +59,21 @@ if (command === 'build') {
     step = pages.next();
   }
   const input: InputStats = step.value;
-  const stats = builder.write(resolve(values.out), readRedirects(frontierPath));
-  const crawl = writeCrawlSummary(frontierPath, resolve(values.out), indexed);
+  // Encyclopedia intros (packages/crawler/src/wikipedia.ts), in address order like the crawled pages.
+  const intros = dirs
+    .flatMap((dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => /^wikipedia-[a-z]+\.jsonl$/.test(f)).map((f) => join(dir, f)) : []))
+    .flatMap((file) => readIntros(file))
+    .sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0));
+  let fromIntros = 0;
+  for (const intro of intros) {
+    if (indexed.has(intro.url)) continue;
+    if (builder.add(intro.url, { title: intro.title, headings: '', body: intro.text }) < 0) continue;
+    indexed.add(intro.url);
+    fromIntros++;
+  }
+  if (fromIntros) console.log(`${fromIntros} encyclopedia intros added`);
+  const stats = builder.write(resolve(values.out), readRedirects(frontiers));
+  const crawl = writeCrawlSummary(frontiers, resolve(values.out), indexed);
   console.log(
     `input: ${input.stored} stored, ${input.duplicates} duplicates, ${input.outOfAllowlist} out of the allowlist, ${input.empty} empty`,
   );

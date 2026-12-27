@@ -35,3 +35,15 @@ export function robotsPath(url: string): string {
   const u = new URL(url);
   return u.pathname + u.search;
 }
+
+/** Path prefixes of languages the index does not serve: it answers in Portuguese and English. */
+const OTHER_LANGUAGE = /^\/(ar|bg|bn|ca|cs|da|de|el|es|fa|fi|fr|he|hi|hr|hu|it|ja|ko|lt|lv|ms|nl|pl|ro|ru|sk|sl|sr|sv|sw|th|tr|uk|ur|vi|zh)([-_][a-z]{2,4})?(\/|$)/i;
+
+/** Pages that are not reading matter, or are about a person who has an account or writes there. */
+const NOT_CONTENT = /\/(login|log-in|signin|sign-in|signup|sign-up|register|account|cart|checkout|search|busca|author|authors|autor|autores|people|profile|profiles|user|users|member|members|print|share)(\/|$)/i;
+
+/** What the world crawl follows: plain addresses of pages to read. */
+export function worthReading(url: string): boolean {
+  const u = new URL(url);
+  return u.search === '' && !OTHER_LANGUAGE.test(u.pathname) && !NOT_CONTENT.test(u.pathname);
+}

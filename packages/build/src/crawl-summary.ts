@@ -14,16 +14,21 @@ export interface CrawlSummary {
   recent: { url: string; at: string; bytes: number }[];
 }
 
-export function writeCrawlSummary(frontierPath: string, outDir: string, indexed: ReadonlySet<string>, count = 150): CrawlSummary {
-  const db = new DatabaseSync(frontierPath, { readOnly: true });
-  const all = db.prepare('SELECT url, fetched_at FROM fetches').all() as { url: string; fetched_at: number }[];
+export function writeCrawlSummary(frontierPaths: string | readonly string[], outDir: string, indexed: ReadonlySet<string>, count = 150): CrawlSummary {
+  const all: { url: string; fetched_at: number }[] = [];
+  const rows: { url: string; fetched_at: number; bytes: number }[] = [];
+  for (const path of typeof frontierPaths === 'string' ? [frontierPaths] : frontierPaths) {
+    const db = new DatabaseSync(path, { readOnly: true });
+    for (const r of db.prepare('SELECT url, fetched_at FROM fetches').iterate()) all.push(r as unknown as { url: string; fetched_at: number });
+    rows.push(...(db.prepare('SELECT url, fetched_at, bytes FROM fetches ORDER BY fetched_at DESC LIMIT ?').all(count * 4) as { url: string; fetched_at: number; bytes: number }[]));
+    db.close();
+  }
+  rows.sort((a, b) => b.fetched_at - a.fetched_at);
   const totals = {
     pages: all.length,
     sites: new Set(all.map((r) => new URL(r.url).hostname)).size,
     last: all.reduce<number | null>((m, r) => (m === null || r.fetched_at > m ? r.fetched_at : m), null),
   };
-  const rows = db.prepare('SELECT url, fetched_at, bytes FROM fetches ORDER BY fetched_at DESC LIMIT ?').all(count * 4) as { url: string; fetched_at: number; bytes: number }[];
-  db.close();
   const recent = rows
     .filter((r) => indexed.has(r.url))
     .slice(0, count)
